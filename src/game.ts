@@ -1,0 +1,466 @@
+import {
+  clamp,
+  COLOR_MAP,
+  COLORS,
+  defaultSeatName,
+  FORMAT_MAP,
+  getFormat,
+  resolveRules,
+  type FormatId,
+  type Setup,
+} from './formats';
+
+export type ExtraField = 'energy' | 'experience' | 'rad';
+
+export type Target = {
+  kind: 'player' | 'team';
+  index: number;
+};
+
+export type PlayerState = {
+  id: string;
+  name: string;
+  color: string;
+  life: number;
+  poison: number;
+  energy: number;
+  experience: number;
+  rad: number;
+  commanders: string[];
+  commanderDamage: Record<string, number>;
+};
+
+export type TeamState = {
+  id: string;
+  name: string;
+  playerIds: string[];
+  life: number;
+  poison: number;
+  commanderDamage: Record<string, number>;
+};
+
+export type Game = {
+  id: string;
+  formatId: FormatId;
+  formatName: string;
+  teamMode: boolean;
+  archenemy: boolean;
+  startedAt: string;
+  updatedAt: string;
+  poisonLimit: number;
+  commanderDamageLimit: number;
+  startingLifeBySeat: number[];
+  players: PlayerState[];
+  teams: TeamState[];
+};
+
+export type CommanderRef = {
+  id: string;
+  ownerId: string;
+  ownerIndex: number;
+  ownerName: string;
+  slot: number;
+  label: 'Commander' | 'Partner';
+  hasPartner: boolean;
+};
+
+export type ExtraSummary = {
+  field: ExtraField;
+  value: number;
+};
+
+export type UnitView = {
+  key: string;
+  kind: 'player' | 'team';
+  index: number;
+  id: string;
+  name: string;
+  displayName: string;
+  color: string;
+  secondaryColor?: string;
+  life: number;
+  poison: number;
+  incoming: Record<string, number>;
+  maxIncoming: number;
+  sources: CommanderRef[];
+  activeExtras: ExtraSummary[];
+  teamName?: string;
+  memberIndexes?: number[];
+  isArchenemy: boolean;
+  reasons: string[];
+  out: boolean;
+};
+
+export type GameAction =
+  | { type: 'life'; target: Target; delta: number }
+  | { type: 'poison'; target: Target; delta: number }
+  | { type: 'commander'; target: Target; commanderId: string; delta: number }
+  | { type: 'addPartner'; ownerId: string }
+  | { type: 'extra'; playerIndex: number; field: ExtraField; delta: number };
+
+export type ActionResult = {
+  game: Game;
+  label: string;
+  changed: boolean;
+};
+
+export type Outcome = {
+  kind: 'win' | 'draw';
+  value: string;
+  label: string;
+};
+
+export const LIFE_MIN = -999;
+export const LIFE_MAX = 9999;
+export const COUNTER_MAX = 99;
+
+function makeId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `g-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function createGame(setup: Setup, now: Date = new Date()): Game {
+  const def = getFormat(setup.formatId);
+  const rules = resolveRules(setup);
+  const count = rules.players;
+  const ids = Array.from({ length: count }, (_, i) => `p${i + 1}`);
+
+  const players: PlayerState[] = ids.map((id, i) => {
+    const name = setup.names[i]?.trim() || defaultSeatName(def, i);
+    const color =
+      setup.colors[i] && COLOR_MAP[setup.colors[i]] ? setup.colors[i] : COLORS[i % COLORS.length].id;
+    return {
+      id,
+      name,
+      color,
+      life: rules.teamMode ? 0 : rules.lifeForSeat(i),
+      poison: 0,
+      energy: 0,
+      experience: 0,
+      rad: 0,
+      commanders: [`${id}c1`],
+      commanderDamage: {},
+    };
+  });
+
+  const teams: TeamState[] = rules.teamMode
+    ? [
+        {
+          id: 'team-a',
+          name: 'Team 1',
+          playerIds: [ids[0], ids[1]],
+          life: rules.lifeForSeat(0),
+          poison: 0,
+          commanderDamage: {},
+        },
+        {
+          id: 'team-b',
+          name: 'Team 2',
+          playerIds: [ids[2], ids[3]],
+          life: rules.lifeForSeat(2),
+          poison: 0,
+          commanderDamage: {},
+        },
+      ]
+    : [];
+
+  const stamp = now.toISOString();
+  const game: Game = {
+    id: makeId(),
+    formatId: def.id,
+    formatName: def.name,
+    teamMode: rules.teamMode,
+    archenemy: rules.archenemy,
+    startedAt: stamp,
+    updatedAt: stamp,
+    poisonLimit: rules.poisonLimit,
+    commanderDamageLimit: rules.commanderDamageLimit,
+    startingLifeBySeat: players.map((_, seat) => rules.lifeForSeat(seat)),
+    players,
+    teams,
+  };
+
+  initCommanderDamage(game);
+  return game;
+}
+
+function initCommanderDamage(game: Game): void {
+  const refs = getCommanderRefs(game);
+  if (game.teamMode) {
+    for (const team of game.teams) {
+      team.commanderDamage = {};
+      for (const ref of refs) {
+        if (!team.playerIds.includes(ref.ownerId)) team.commanderDamage[ref.id] = 0;
+      }
+    }
+    return;
+  }
+  for (const player of game.players) {
+    player.commanderDamage = {};
+    for (const ref of refs) {
+      if (ref.ownerId !== player.id) player.commanderDamage[ref.id] = 0;
+    }
+  }
+}
+
+export function getCommanderRefs(game: Game): CommanderRef[] {
+  return game.players.flatMap((player, ownerIndex) =>
+    player.commanders.map((commanderId, slot) => ({
+      id: commanderId,
+      ownerId: player.id,
+      ownerIndex,
+      ownerName: player.name,
+      slot,
+      label: slot === 0 ? ('Commander' as const) : ('Partner' as const),
+      hasPartner: player.commanders.length > 1,
+    })),
+  );
+}
+
+function incomingFor(
+  damage: Record<string, number>,
+  sources: CommanderRef[],
+): { incoming: Record<string, number>; maxIncoming: number } {
+  const incoming: Record<string, number> = {};
+  let maxIncoming = 0;
+  for (const source of sources) {
+    const value = damage[source.id] ?? 0;
+    incoming[source.id] = value;
+    if (value > maxIncoming) maxIncoming = value;
+  }
+  return { incoming, maxIncoming };
+}
+
+function lossReasons(game: Game, life: number, poison: number, maxCommander: number): string[] {
+  const reasons: string[] = [];
+  if (life <= 0) reasons.push(`${life} life`);
+  if (poison >= game.poisonLimit) reasons.push(`${poison} poison`);
+  if (game.commanderDamageLimit > 0 && maxCommander >= game.commanderDamageLimit) {
+    reasons.push(`${maxCommander} commander damage`);
+  }
+  return reasons;
+}
+
+function summarizeExtras(players: PlayerState[]): ExtraSummary[] {
+  const fields: ExtraField[] = ['energy', 'experience', 'rad'];
+  const summary: ExtraSummary[] = [];
+  for (const field of fields) {
+    const total = players.reduce((sum, p) => sum + (p[field] ?? 0), 0);
+    if (total > 0) summary.push({ field, value: total });
+  }
+  return summary;
+}
+
+export function getUnitViews(game: Game): UnitView[] {
+  const refs = getCommanderRefs(game);
+
+  if (game.teamMode) {
+    return game.teams.map((team, index) => {
+      const members = team.playerIds
+        .map((id) => game.players.find((player) => player.id === id))
+        .filter((player): player is PlayerState => Boolean(player));
+      const sources = refs.filter((ref) => !team.playerIds.includes(ref.ownerId));
+      const { incoming, maxIncoming } = incomingFor(team.commanderDamage, sources);
+      const reasons = lossReasons(game, team.life, team.poison, maxIncoming);
+      return {
+        key: `team:${team.id}`,
+        kind: 'team',
+        index,
+        id: team.id,
+        name: team.name,
+        displayName:
+          members.length > 0 ? members.map((member) => member.name).join(' & ') : team.name,
+        color: members[0]?.color ?? COLORS[0].id,
+        secondaryColor: members[1]?.color,
+        life: team.life,
+        poison: team.poison,
+        incoming,
+        maxIncoming,
+        sources,
+        activeExtras: summarizeExtras(members),
+        teamName: team.name,
+        memberIndexes: team.playerIds
+          .map((id) => game.players.findIndex((player) => player.id === id))
+          .filter((memberIndex) => memberIndex >= 0),
+        isArchenemy: false,
+        reasons,
+        out: reasons.length > 0,
+      };
+    });
+  }
+
+  return game.players.map((player, index) => {
+    const sources = refs.filter((ref) => ref.ownerId !== player.id);
+    const { incoming, maxIncoming } = incomingFor(player.commanderDamage, sources);
+    const reasons = lossReasons(game, player.life, player.poison, maxIncoming);
+    return {
+      key: `player:${player.id}`,
+      kind: 'player',
+      index,
+      id: player.id,
+      name: player.name,
+      displayName: player.name,
+      color: player.color,
+      life: player.life,
+      poison: player.poison,
+      incoming,
+      maxIncoming,
+      sources,
+      activeExtras: summarizeExtras([player]),
+      isArchenemy: game.archenemy && index === 0,
+      reasons,
+      out: reasons.length > 0,
+    };
+  });
+}
+
+function findView(game: Game, target: Target): UnitView | undefined {
+  return getUnitViews(game).find(
+    (unit) => unit.kind === target.kind && unit.index === target.index,
+  );
+}
+
+function stateUnit(game: Game, target: Target): PlayerState | TeamState | undefined {
+  if (target.kind === 'team') return game.teams[target.index];
+  return game.players[target.index];
+}
+
+function signed(value: number): string {
+  return value > 0 ? `+${value}` : `−${Math.abs(value)}`;
+}
+
+function sourceName(source: CommanderRef): string {
+  if (!source.hasPartner) return source.ownerName;
+  return `${source.ownerName} (${source.slot === 0 ? 'first commander' : 'partner'})`;
+}
+
+const COUNTER_LABELS: Record<ExtraField, string> = {
+  energy: 'energy',
+  experience: 'experience',
+  rad: 'rad',
+};
+
+function unchanged(game: Game): ActionResult {
+  return { game, label: '', changed: false };
+}
+
+export function applyAction(game: Game, action: GameAction): ActionResult {
+  const next = structuredClone(game);
+
+  if (action.type === 'life' || action.type === 'poison' || action.type === 'commander') {
+    const view = findView(game, action.target);
+    const state = stateUnit(next, action.target);
+    if (!view || !state) return unchanged(game);
+
+    if (action.type === 'life') {
+      const before = state.life;
+      const after = clamp(before + action.delta, LIFE_MIN, LIFE_MAX);
+      const actual = after - before;
+      if (actual === 0) return unchanged(game);
+      state.life = after;
+      next.updatedAt = new Date().toISOString();
+      return {
+        game: next,
+        changed: true,
+        label: `${view.displayName} ${signed(actual)} life`,
+      };
+    }
+
+    if (action.type === 'poison') {
+      const before = state.poison;
+      const after = clamp(before + action.delta, 0, COUNTER_MAX);
+      const actual = after - before;
+      if (actual === 0) return unchanged(game);
+      state.poison = after;
+      next.updatedAt = new Date().toISOString();
+      return {
+        game: next,
+        changed: true,
+        label: `${view.displayName} poison ${signed(actual)}`,
+      };
+    }
+
+    const source = view.sources.find((ref) => ref.id === action.commanderId);
+    if (!source) return unchanged(game);
+    const before = state.commanderDamage[source.id] ?? 0;
+    const after = clamp(before + action.delta, 0, COUNTER_MAX);
+    const actual = after - before;
+    if (actual === 0) return unchanged(game);
+    state.commanderDamage[source.id] = after;
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${view.displayName} ${signed(actual)} commander damage from ${sourceName(source)}`,
+    };
+  }
+
+  if (action.type === 'addPartner') {
+    if (next.commanderDamageLimit <= 0 || !FORMAT_MAP[next.formatId]?.allowsPartners) {
+      return unchanged(game);
+    }
+    const owner = next.players.find((player) => player.id === action.ownerId);
+    if (!owner || owner.commanders.length !== 1) return unchanged(game);
+    const partnerId = `${owner.id}c2`;
+    owner.commanders.push(partnerId);
+    if (next.teamMode) {
+      for (const team of next.teams) {
+        if (!team.playerIds.includes(owner.id)) team.commanderDamage[partnerId] = 0;
+      }
+    } else {
+      for (const player of next.players) {
+        if (player.id !== owner.id) player.commanderDamage[partnerId] = 0;
+      }
+    }
+    next.updatedAt = new Date().toISOString();
+    return { game: next, label: `Added partner track for ${owner.name}`, changed: true };
+  }
+
+  if (action.type === 'extra') {
+    const player = next.players[action.playerIndex];
+    if (!player) return unchanged(game);
+    const before = player[action.field];
+    const after = clamp(before + action.delta, 0, COUNTER_MAX);
+    const actual = after - before;
+    if (actual === 0) return unchanged(game);
+    player[action.field] = after;
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} ${COUNTER_LABELS[action.field]} ${signed(actual)}`,
+    };
+  }
+
+  return unchanged(game);
+}
+
+function winnerText(unit: UnitView): string {
+  return unit.kind === 'team' ? `${unit.displayName} win` : `${unit.displayName} wins`;
+}
+
+export function getAutomaticOutcome(game: Game): Outcome | null {
+  const units = getUnitViews(game);
+  const alive = units.filter((unit) => !unit.out);
+
+  if (game.archenemy) {
+    const boss = units[0];
+    if (!boss) return null;
+    const heroes = units.slice(1);
+    const heroesAlive = heroes.some((hero) => !hero.out);
+    if (boss.out && heroesAlive) return { kind: 'win', value: 'heroes', label: 'The heroes win' };
+    if (!boss.out && !heroesAlive) {
+      return { kind: 'win', value: boss.key, label: winnerText(boss) };
+    }
+    if (boss.out && !heroesAlive) return { kind: 'draw', value: 'draw', label: 'Draw' };
+    return null;
+  }
+
+  if (alive.length === 1) {
+    return { kind: 'win', value: alive[0].key, label: winnerText(alive[0]) };
+  }
+  if (alive.length === 0) return { kind: 'draw', value: 'draw', label: 'Draw' };
+  return null;
+}
