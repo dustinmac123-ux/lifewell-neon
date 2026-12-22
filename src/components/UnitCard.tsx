@@ -7,12 +7,13 @@ import {
   ManaWatermark,
   Minus,
   Plus,
-  PoisonBubbles,
-  PoisonGlitch,
+  PoisonEvaporate,
+  PoisonHaze,
   Radiation,
   RotateFlip,
   Skull,
   Sliders,
+  SmokeDetail,
   Sparkles,
   Swords,
   Zap,
@@ -144,7 +145,7 @@ export function UnitCard({
     }, 650);
   }, [unit.life, game.id]);
 
-  // Trigger Phyrexian blight on poison add or glitch-purge on poison removal after a 450ms settle pause.
+  // Trigger corrosive venom haze on poison add or evaporating mist on poison removal after a 450ms settle pause.
   useEffect(() => {
     const diff = unit.poison - prevPoisonRef.current;
     prevPoisonRef.current = unit.poison;
@@ -165,7 +166,7 @@ export function UnitCard({
         const heavy = Math.abs(netPoison) >= 3 || unit.poison === 0;
         setPoisonFx({ kind: 'remove', heavy, key: Date.now() });
         window.clearTimeout(poisonClearRef.current);
-        poisonClearRef.current = window.setTimeout(() => setPoisonFx(null), 820);
+        poisonClearRef.current = window.setTimeout(() => setPoisonFx(null), 1340);
       }
     }, 450);
   }, [unit.poison, game.poisonLimit]);
@@ -247,6 +248,9 @@ export function UnitCard({
       <div className="unit-smoke" aria-hidden="true">
         <span className="smoke-wisp smoke-wisp--a" />
         <span className="smoke-wisp smoke-wisp--b" />
+        <span className="smoke-wisp smoke-wisp--c" />
+        <SmokeDetail accent={color.accent} seed={unit.index + 1} />
+        <span className="smoke-eddy" />
         <span className="smoke-shimmer" />
       </div>
       <div className="unit-filigree" aria-hidden="true">
@@ -276,9 +280,9 @@ export function UnitCard({
           aria-hidden="true"
         >
           {poisonFx.kind === 'add' ? (
-            <PoisonBubbles heavy={poisonFx.heavy} />
+            <PoisonHaze heavy={poisonFx.heavy} />
           ) : (
-            <PoisonGlitch heavy={poisonFx.heavy} />
+            <PoisonEvaporate heavy={poisonFx.heavy} />
           )}
         </div>
       )}
