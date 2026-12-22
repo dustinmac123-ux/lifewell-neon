@@ -231,6 +231,22 @@ export function UnitCard({
       : cmdrRatio >= 0.75
         ? ' is-warn'
         : '';
+  const activeCommander =
+    game.commanderDamageLimit > 0 && unit.sources.length > 0
+      ? unit.sources.reduce(
+          (best, src) => ((unit.incoming[src.id] ?? 0) > (unit.incoming[best.id] ?? 0) ? src : best),
+          unit.sources[0],
+        )
+      : null;
+  const activeCommanderDamage = activeCommander ? (unit.incoming[activeCommander.id] ?? 0) : 0;
+  const activeCommanderColor = activeCommander
+    ? getColor(game.players[activeCommander.ownerIndex]?.color)
+    : null;
+  const activeCommanderLabel = activeCommander
+    ? activeCommander.hasPartner
+      ? `${activeCommander.ownerName} (${activeCommander.label.toLowerCase()})`
+      : activeCommander.ownerName
+    : '';
 
   const startingLife = game.teamMode
     ? (game.startingLifeBySeat[unit.index * 2] ?? 30)
@@ -502,18 +518,67 @@ export function UnitCard({
           </button>
         </div>
 
-        {game.commanderDamageLimit > 0 ? (
-          <button
-            type="button"
-            className={`commander-chip${commanderTone}`}
-            onClick={onOpenCounters}
-            aria-label={`${unit.displayName}: highest commander damage ${unit.maxIncoming} of ${game.commanderDamageLimit}. Open commander damage tracker`}
-            title="Commander damage · open tracker"
+        {activeCommander ? (
+          <div
+            className={`commander-stepper${commanderTone}`}
+            title={`Commander damage from ${activeCommanderLabel} (${activeCommanderDamage}/${game.commanderDamageLimit})`}
           >
-            <Swords size={14} />
-            <span className="counter-value">{unit.maxIncoming}</span>
-            <span className="counter-label">Cmdr</span>
-          </button>
+            <button
+              type="button"
+              className="step-btn"
+              onClick={() =>
+                onAction({
+                  type: 'commander',
+                  target,
+                  commanderId: activeCommander.id,
+                  delta: -1,
+                })
+              }
+              disabled={activeCommanderDamage <= 0}
+              aria-label={`${unit.displayName}: remove one commander damage from ${activeCommanderLabel}`}
+              title={`Remove 1 commander damage (${activeCommanderLabel})`}
+            >
+              <Minus size={14} strokeWidth={2.3} />
+            </button>
+            <button
+              type="button"
+              className="commander-main"
+              onClick={onOpenCounters}
+              aria-label={`${unit.displayName}: ${activeCommanderDamage} of ${game.commanderDamageLimit} commander damage from ${activeCommanderLabel}. Open commander damage tracker`}
+              title={
+                unit.sources.length > 1
+                  ? `${activeCommanderLabel}: ${activeCommanderDamage} · tap to view all commanders`
+                  : 'Open commander damage & counters'
+              }
+            >
+              <Swords size={14} />
+              {unit.sources.length > 1 && activeCommanderColor && (
+                <span
+                  className="cmdr-src-dot"
+                  style={{ background: activeCommanderColor.accent }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="counter-value">{activeCommanderDamage}</span>
+              <span className="counter-label">Cmdr</span>
+            </button>
+            <button
+              type="button"
+              className="step-btn"
+              onClick={() =>
+                onAction({
+                  type: 'commander',
+                  target,
+                  commanderId: activeCommander.id,
+                  delta: 1,
+                })
+              }
+              aria-label={`${unit.displayName}: add one commander damage from ${activeCommanderLabel}`}
+              title={`Add 1 commander damage (${activeCommanderLabel})`}
+            >
+              <Plus size={14} strokeWidth={2.3} />
+            </button>
+          </div>
         ) : (
           <button
             type="button"

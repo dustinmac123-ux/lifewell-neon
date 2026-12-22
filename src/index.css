@@ -2956,12 +2956,13 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 4px 10px 10px;
+  gap: 5px;
+  padding: 4px 8px 10px;
   min-width: 0;
 }
 
-.poison-stepper {
+.poison-stepper,
+.commander-stepper {
   display: inline-flex;
   align-items: center;
   border-radius: 11px;
@@ -2971,20 +2972,22 @@ input:focus-visible {
   min-width: 0;
 }
 
-.poison-stepper.is-warn {
+.poison-stepper.is-warn,
+.commander-stepper.is-warn {
   border-color: rgba(245, 185, 83, 0.5);
   background: rgba(245, 185, 83, 0.14);
 }
 
-.poison-stepper.is-danger {
+.poison-stepper.is-danger,
+.commander-stepper.is-danger {
   border-color: rgba(255, 107, 114, 0.72);
   background: rgba(255, 107, 114, 0.24);
   box-shadow: 0 0 14px rgba(255, 107, 114, 0.3);
 }
 
 .step-btn {
-  width: 30px;
-  height: 34px;
+  width: 24px;
+  height: 32px;
   border: 0;
   background: transparent;
   color: var(--ink-dim);
@@ -3002,18 +3005,20 @@ input:focus-visible {
   background: rgba(255, 255, 255, 0.15);
 }
 
-.poison-main {
+.poison-main,
+.commander-main {
   border: 0;
   background: transparent;
-  height: 34px;
-  padding: 0 6px;
+  height: 32px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--ink);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  min-width: 0;
 }
 
 .poison-main svg {
@@ -3021,12 +3026,26 @@ input:focus-visible {
   flex: 0 0 auto;
 }
 
-.poison-stepper.is-danger .poison-main svg {
+.commander-main svg {
+  color: var(--gold);
+  flex: 0 0 auto;
+}
+
+.cmdr-src-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.poison-stepper.is-danger .poison-main svg,
+.commander-stepper.is-danger .commander-main svg {
   color: var(--danger);
 }
 
 .commander-chip {
-  height: 34px;
+  height: 32px;
   padding: 0 10px;
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -3034,7 +3053,7 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -3074,7 +3093,21 @@ input:focus-visible {
 }
 
 /* Container queries on UnitCard for wide vs narrow cards */
-@container (min-width: 280px) {
+@container (min-width: 240px) {
+  .step-btn {
+    width: 30px;
+    height: 34px;
+  }
+  .poison-main,
+  .commander-main,
+  .commander-chip {
+    height: 34px;
+    padding: 0 6px;
+    font-size: 0.8rem;
+  }
+}
+
+@container (min-width: 310px) {
   .counter-label {
     display: inline;
   }
@@ -3083,16 +3116,17 @@ input:focus-visible {
     height: 36px;
   }
   .poison-main,
+  .commander-main,
   .commander-chip {
     height: 36px;
-    padding: 0 10px;
+    padding: 0 9px;
   }
   .zone-glyph {
     padding: 10px 12px;
   }
 }
 
-@container (min-width: 340px) {
+@container (min-width: 360px) {
   .unit-head {
     padding: 12px 16px 4px;
   }
@@ -3104,9 +3138,10 @@ input:focus-visible {
     height: 40px;
   }
   .poison-main,
+  .commander-main,
   .commander-chip {
     height: 40px;
-    padding: 0 12px;
+    padding: 0 11px;
     font-size: 0.86rem;
   }
 }
@@ -3117,8 +3152,8 @@ input:focus-visible {
     gap: 5px;
   }
   .unit-foot {
-    padding: 2px 6px 8px;
-    gap: 4px;
+    padding: 2px 4px 7px;
+    gap: 3px;
   }
   .life-stage {
     padding: 0 3px;
@@ -3132,20 +3167,21 @@ input:focus-visible {
     border-radius: 9px;
   }
   .step-btn {
-    width: 24px;
-    height: 30px;
+    width: 20px;
+    height: 28px;
   }
-  .poison-main {
-    height: 30px;
-    padding: 0 4px;
-    gap: 3px;
-    font-size: 0.76rem;
+  .poison-main,
+  .commander-main {
+    height: 28px;
+    padding: 0 3px;
+    gap: 2px;
+    font-size: 0.72rem;
   }
   .commander-chip {
-    height: 30px;
+    height: 28px;
     padding: 0 7px;
     gap: 4px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
   }
 }
 
