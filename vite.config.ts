@@ -1,10 +1,38 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cloudflare } from '@cloudflare/vite-plugin';
 
+// During `vite dev`, replace any leftover service worker from `vite preview`
+// so localhost always loads live HMR code instead of stale precached assets.
+function devSwResetPlugin(): Plugin {
+  return {
+    name: 'dev-sw-reset',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/sw.js', (_req, res) => {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(`
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
+    await self.registration.unregister();
+    const clients = await self.clients.matchAll({ type: 'window' });
+    for (const client of clients) client.navigate(client.url);
+  })());
+});
+`);
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    devSwResetPlugin(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',

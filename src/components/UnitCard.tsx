@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { getColor } from '../formats';
 import type { ExtraField, Game, GameAction, Target, UnitView } from '../game';
-import { Minus, Plus, Radiation, Skull, Sliders, Sparkles, Swords, Zap } from './icons';
+import { BloodSplatter, ManaWatermark, Minus, Plus, Radiation, Skull, Sliders, Sparkles, Swords, Zap } from './icons';
 
 type UnitCardProps = {
   unit: UnitView;
@@ -23,10 +23,20 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
   const secondary = unit.secondaryColor ? getColor(unit.secondaryColor) : null;
 
   const [pendingDelta, setPendingDelta] = useState(0);
-  const deltaTimerRef = useRef<number | undefined>(undefined);
+  const [impact, setImpact] = useState<{
+    kind: 'gain' | 'loss';
+    intensity: 'normal' | 'heavy';
+    key: number;
+  } | null>(null);
+  const pendingDeltaRef = useRef(0);
+  const settleTimerRef = useRef<number | undefined>(undefined);
+  const clearDeltaTimerRef = useRef<number | undefined>(undefined);
+  const impactTimerRef = useRef<number | undefined>(undefined);
   const holdTimeoutRef = useRef<number | undefined>(undefined);
   const holdIntervalRef = useRef<number | undefined>(undefined);
   const suppressClickRef = useRef(false);
+  const prevLifeRef = useRef(unit.life);
+  const prevGameIdRef = useRef(game.id);
 
   const clearHold = useCallback(() => {
     window.clearTimeout(holdTimeoutRef.current);
@@ -37,25 +47,64 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
 
   useEffect(
     () => () => {
-      window.clearTimeout(deltaTimerRef.current);
+      window.clearTimeout(settleTimerRef.current);
+      window.clearTimeout(clearDeltaTimerRef.current);
+      window.clearTimeout(impactTimerRef.current);
       clearHold();
     },
     [clearHold],
   );
 
-  // Reset floating delta if the game itself resets
+  // Track net life delta over a brief pause (~650ms) so the player can finish
+  // multi-tap adjustments before the healing glow or blood-red damage effect fires.
   useEffect(() => {
-    setPendingDelta(0);
-  }, [game.id]);
+    if (prevGameIdRef.current !== game.id) {
+      prevGameIdRef.current = game.id;
+      prevLifeRef.current = unit.life;
+      pendingDeltaRef.current = 0;
+      setPendingDelta(0);
+      setImpact(null);
+      window.clearTimeout(settleTimerRef.current);
+      window.clearTimeout(clearDeltaTimerRef.current);
+      window.clearTimeout(impactTimerRef.current);
+      return;
+    }
+
+    const diff = unit.life - prevLifeRef.current;
+    prevLifeRef.current = unit.life;
+    if (diff === 0) return;
+
+    pendingDeltaRef.current += diff;
+    setPendingDelta(pendingDeltaRef.current);
+
+    window.clearTimeout(settleTimerRef.current);
+    window.clearTimeout(clearDeltaTimerRef.current);
+
+    settleTimerRef.current = window.setTimeout(() => {
+      const net = pendingDeltaRef.current;
+      if (net !== 0) {
+        const intensity = Math.abs(net) >= 5 ? 'heavy' : 'normal';
+        setImpact({
+          kind: net > 0 ? 'gain' : 'loss',
+          intensity,
+          key: Date.now(),
+        });
+        window.clearTimeout(impactTimerRef.current);
+        impactTimerRef.current = window.setTimeout(() => setImpact(null), 1340);
+      }
+
+      clearDeltaTimerRef.current = window.setTimeout(() => {
+        pendingDeltaRef.current = 0;
+        setPendingDelta(0);
+      }, net !== 0 ? 700 : 120);
+    }, 650);
+  }, [unit.life, game.id]);
 
   const target: Target = { kind: unit.kind, index: unit.index };
 
   const bumpLife = useCallback(
     (delta: number) => {
       onAction({ type: 'life', target: { kind: unit.kind, index: unit.index }, delta });
-      setPendingDelta((prev) => prev + delta);
-      window.clearTimeout(deltaTimerRef.current);
-      deltaTimerRef.current = window.setTimeout(() => setPendingDelta(0), 1400);
     },
     [onAction, unit.kind, unit.index],
   );
@@ -110,15 +159,39 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
         ? ' is-warn'
         : '';
 
+  const startingLife = game.teamMode
+    ? (game.startingLifeBySeat[unit.index * 2] ?? 30)
+    : (game.startingLifeBySeat[unit.index] ?? 20);
+  const lowLife = !unit.out && unit.life > 0 && unit.life <= Math.max(4, Math.ceil(startingLife * 0.2));
   const reasonText = unit.reasons.join(' · ');
 
   return (
     <section
-      className={`unit-card${isTop ? ' is-top' : ''}${unit.out ? ' is-out' : ''}`}
+      className={`unit-card${isTop ? ' is-top' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}`}
       style={style}
       aria-label={`${unit.displayName}: ${unit.life} life${unit.out ? `, would lose (${reasonText})` : ''}`}
     >
       <div className="unit-sheen" aria-hidden="true" />
+      <div className="unit-filigree" aria-hidden="true">
+        <span className="filigree-corner tl" />
+        <span className="filigree-corner tr" />
+        <span className="filigree-corner bl" />
+        <span className="filigree-corner br" />
+      </div>
+      <div className="unit-watermark-wrap" aria-hidden="true">
+        <ManaWatermark colorId={color.id} />
+      </div>
+      {impact && (
+        <div
+          key={impact.key}
+          className={`unit-fx unit-fx--${impact.kind} unit-fx--${impact.intensity}`}
+          aria-hidden="true"
+        >
+          {impact.kind === 'loss' && (
+            <BloodSplatter heavy={impact.intensity === 'heavy'} variant={impact.key % 4} />
+          )}
+        </div>
+      )}
 
       <header className="unit-head">
         <span className="unit-dots" aria-hidden="true">
@@ -189,7 +262,12 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
               aria-label={`${unit.displayName}: ${unit.life} life. Open counters`}
               title="Tap to open poison, commander damage & counters"
             >
-              {unit.life}
+              <span
+                key={impact ? impact.key : 'idle'}
+                className={`life-num${impact ? ` is-${impact.kind}` : ''}`}
+              >
+                {unit.life}
+              </span>
             </button>
           </div>
 

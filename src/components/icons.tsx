@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import { useId, type SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement> & {
   size?: number;
@@ -226,4 +226,269 @@ export function Radiation({ size = 14, strokeWidth = 2, ...props }: IconProps) {
       <path d="M12 21a9 9 0 0 1-7.8-4.5l4.2-2.4a4.2 4.2 0 0 0 7.2 0l4.2 2.4A9 9 0 0 1 12 21Z" />
     </svg>
   );
+}
+
+/** Whole-border fractured crack & bleeding overlay on life loss */
+export function BloodSplatter({
+  heavy,
+  variant = 0,
+}: {
+  heavy: boolean;
+  variant?: number;
+}) {
+  const uid = useId();
+  const rimId = `blood-rim-${uid}`;
+  const dripId = `blood-drip-${uid}`;
+  const flipX = variant % 2 === 1 ? -1 : 1;
+
+  // Jagged branching fracture paths ringing all 4 edges (top, right, bottom, left)
+  const primaryCracks = [
+    // Top edge fissures
+    'M28 0 L34 15 L25 27 L31 40',
+    'M34 15 L47 21 L54 14',
+    'M96 0 L91 14 L103 24 L97 35',
+    'M91 14 L79 20',
+    'M162 0 L169 16 L157 28 L164 42',
+    'M169 16 L184 22',
+    'M236 0 L229 14 L240 26 L232 39',
+    'M229 14 L216 19',
+    // Right edge fissures
+    'M300 44 L283 51 L272 44 L258 53',
+    'M283 51 L276 66',
+    'M300 124 L284 118 L273 130 L259 124',
+    'M284 118 L279 104',
+    'M300 206 L282 213 L271 203 L257 212',
+    'M300 284 L285 278 L274 290 L262 283',
+    // Bottom edge fissures
+    'M258 360 L251 344 L261 331 L252 318',
+    'M251 344 L236 339',
+    'M194 360 L201 345 L189 333 L196 320',
+    'M118 360 L111 343 L123 331 L115 317',
+    'M111 343 L97 338',
+    'M48 360 L55 346 L44 333 L51 321',
+    // Left edge fissures
+    'M0 56 L17 62 L27 52 L40 60',
+    'M17 62 L24 77',
+    'M0 142 L16 136 L28 148 L41 142',
+    'M0 226 L18 232 L29 221 L42 229',
+    'M18 232 L25 247',
+    'M0 302 L15 296 L27 308 L38 301',
+  ];
+
+  // Deeper inward spiderweb splits for heavy 5+ damage hits
+  const heavyCracks = [
+    'M31 40 L44 56 L38 72',
+    'M164 42 L152 60 L161 74',
+    'M258 53 L242 64 L235 80',
+    'M259 124 L240 135 L231 128',
+    'M252 318 L238 300 L246 286',
+    'M115 317 L127 299 L118 286',
+    'M40 60 L56 71 L63 86',
+    'M41 142 L58 152 L67 144',
+    'M0 0 L22 20 L16 38',
+    'M300 0 L278 22 L286 38',
+    'M300 360 L277 338 L285 320',
+    'M0 360 L23 338 L15 320',
+  ];
+
+  const allCracks = heavy ? [...primaryCracks, ...heavyCracks] : primaryCracks;
+
+  return (
+    <svg
+      viewBox="0 0 300 360"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+      className={`blood-splatter-svg${heavy ? ' is-heavy' : ''}`}
+      style={{ transform: `scaleX(${flipX})` }}
+    >
+      <defs>
+        <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#d91024" stopOpacity="0.95" />
+          <stop offset="50%" stopColor="#8f0414" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="#52000a" stopOpacity="0.95" />
+        </linearGradient>
+        <linearGradient id={dripId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#cc0c20" stopOpacity="0.96" />
+          <stop offset="70%" stopColor="#850210" stopOpacity="0.94" />
+          <stop offset="100%" stopColor="#4a0008" stopOpacity="0.86" />
+        </linearGradient>
+      </defs>
+
+      {/* Whole-perimeter organic bleeding border rim (top, right, bottom, left) */}
+      <g className="bleed-rim">
+        {/* Top bleeding edge */}
+        <path
+          d="M-4 -4 L304 -4 L304 16 C284 22 272 10 250 18 C230 25 224 10 202 15 C180 20 174 30 160 22 C145 14 134 22 114 16 C96 10 88 26 70 18 C52 10 42 26 24 18 C10 12 -4 20 -4 20 Z"
+          fill={`url(#${rimId})`}
+        />
+        {/* Bottom bleeding edge */}
+        <path
+          d="M-4 364 L304 364 L304 344 C286 338 274 352 254 342 C236 334 222 350 200 344 C182 338 170 350 150 344 C132 338 122 352 102 342 C82 334 68 350 48 344 C30 338 16 350 -4 342 Z"
+          fill={`url(#${rimId})`}
+        />
+        {/* Left bleeding edge */}
+        <path
+          d="M-4 -4 L14 -4 C20 20 8 44 18 68 C26 88 10 112 16 140 C22 168 8 194 18 226 C26 250 10 278 16 306 C20 326 10 346 14 364 L-4 364 Z"
+          fill={`url(#${rimId})`}
+        />
+        {/* Right bleeding edge */}
+        <path
+          d="M304 -4 L286 -4 C280 22 292 48 282 74 C274 96 290 120 284 148 C278 176 292 204 282 234 C274 260 290 286 284 314 C280 334 290 348 286 364 L304 364 Z"
+          fill={`url(#${rimId})`}
+        />
+      </g>
+
+      {/* Running blood rivulets & drips oozing from cracks all along the border */}
+      <g className="splatter-drips">
+        {/* Top border drips running down */}
+        <path d="M31 12 C34 32 35 54 31 66 C30 71 24 71 24 65 C23 50 28 30 31 12 Z" fill={`url(#${dripId})`} />
+        <path d="M96 10 C99 28 100 44 96 54 C95 58 90 58 90 53 C90 42 93 26 96 10 Z" fill={`url(#${dripId})`} opacity="0.92" />
+        <path d="M164 14 C168 38 169 64 165 80 C163 86 156 86 156 79 C155 62 160 36 164 14 Z" fill={`url(#${dripId})`} />
+        <path d="M234 11 C237 30 238 48 234 60 C233 64 227 64 227 59 C227 46 231 28 234 11 Z" fill={`url(#${dripId})`} opacity="0.92" />
+        <path d="M274 10 C277 24 278 38 275 48 C274 52 269 52 269 47 C269 36 271 22 274 10 Z" fill={`url(#${dripId})`} opacity="0.86" />
+
+        {/* Side border oozing drips */}
+        <path d="M14 60 C18 78 19 96 16 108 C15 112 10 112 10 107 C9 94 11 76 14 60 Z" fill={`url(#${dripId})`} opacity="0.9" />
+        <path d="M16 226 C20 244 21 262 18 274 C17 278 12 278 12 273 C11 260 13 242 16 226 Z" fill={`url(#${dripId})`} opacity="0.88" />
+        <path d="M286 52 C290 70 291 90 288 102 C287 106 282 106 282 101 C281 88 283 68 286 52 Z" fill={`url(#${dripId})`} opacity="0.9" />
+        <path d="M284 208 C288 226 289 246 286 258 C285 262 280 262 280 257 C279 244 281 224 284 208 Z" fill={`url(#${dripId})`} opacity="0.88" />
+
+        {/* Blood splatter flecks near perimeter fissures */}
+        <circle cx="58" cy="34" r="3.2" fill="#c90f22" opacity="0.88" />
+        <circle cx="128" cy="28" r="2.5" fill="#d91426" opacity="0.82" />
+        <circle cx="204" cy="30" r="3" fill="#b80a1c" opacity="0.86" />
+        <circle cx="268" cy="144" r="3" fill="#c20b1d" opacity="0.84" />
+        <circle cx="32" cy="162" r="2.8" fill="#c20b1d" opacity="0.84" />
+        <circle cx="82" cy="332" r="3.2" fill="#b80a1c" opacity="0.85" />
+        <circle cx="222" cy="328" r="3" fill="#c90f22" opacity="0.85" />
+
+        {heavy && (
+          <>
+            <path d="M62 12 C66 36 67 60 63 74 C61 80 55 80 55 73 C54 58 58 34 62 12 Z" fill={`url(#${dripId})`} />
+            <path d="M198 10 C202 34 203 58 199 72 C197 78 191 78 191 71 C190 56 194 32 198 10 Z" fill={`url(#${dripId})`} />
+            <path d="M15 138 C20 162 21 184 18 198 C16 203 10 203 10 197 C9 182 12 160 15 138 Z" fill={`url(#${dripId})`} />
+            <path d="M285 122 C290 146 291 170 288 184 C286 189 280 189 280 183 C279 168 282 144 285 122 Z" fill={`url(#${dripId})`} />
+            <circle cx="48" cy="86" r="3.8" fill="#d91224" opacity="0.88" />
+            <circle cx="246" cy="82" r="3.6" fill="#d91224" opacity="0.88" />
+            <circle cx="146" cy="326" r="3.6" fill="#c40c1e" opacity="0.86" />
+            <circle cx="252" cy="296" r="3.4" fill="#c40c1e" opacity="0.86" />
+          </>
+        )}
+      </g>
+
+      {/* Glowing crimson blood seeping through the fracture cracks */}
+      <g className="crack-glow">
+        {allCracks.map((d, i) => (
+          <path
+            key={`g-${i}`}
+            d={d}
+            stroke="#ff1f34"
+            strokeWidth={heavy ? 4.2 : 3.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.72"
+          />
+        ))}
+      </g>
+
+      {/* Razor-sharp fractured obsidian crack cores splitting the border */}
+      <g className="crack-lines">
+        {allCracks.map((d, i) => (
+          <path
+            key={`c-${i}`}
+            d={d}
+            stroke="#1a0004"
+            strokeWidth={heavy ? 2 : 1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Subtle arcane mana sigil watermark rendered behind each card's life total */
+export function ManaWatermark({ colorId }: { colorId: string }) {
+  switch (colorId) {
+    case 'azure':
+      // Arcane droplet / tide sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="50" stroke="currentColor" strokeWidth="1.2" strokeDasharray="3 5" opacity="0.55" />
+          <path d="M60 16 C75 40 90 55 90 73 A30 30 0 1 1 30 73 C30 55 45 40 60 16 Z" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M60 34 C69 49 77 59 77 71 A17 17 0 1 1 43 71 C43 59 51 49 60 34 Z" stroke="currentColor" strokeWidth="1.1" opacity="0.6" />
+          <circle cx="60" cy="72" r="5" fill="currentColor" opacity="0.35" />
+        </svg>
+      );
+    case 'ember':
+      // Primal flame / sunburst sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="50" stroke="currentColor" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.5" />
+          <path d="M60 14 C71 33 88 46 88 69 A28 28 0 1 1 32 69 C32 56 38 46 46 37 C48 46 52 51 57 54 C59 38 58 26 60 14 Z" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M60 48 C66 57 73 63 73 73 A13 13 0 1 1 47 73 C47 67 51 62 55 57 C57 61 59 63 61 65 C60 59 59 54 60 48 Z" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
+        </svg>
+      );
+    case 'verdant':
+      // Ancient grove / twin-leaf sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="50" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 6" opacity="0.55" />
+          <path d="M60 18 C82 32 92 54 84 78 C76 92 60 98 60 98 C60 98 44 92 36 78 C28 54 38 32 60 18 Z" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M60 22 V98 M60 46 L76 38 M60 62 L80 54 M60 46 L44 38 M60 62 L40 54 M60 76 L73 70 M60 76 L47 70" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+        </svg>
+      );
+    case 'violet':
+      // Void eclipse / arcane crescent sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="50" stroke="currentColor" strokeWidth="1.2" strokeDasharray="3 5" opacity="0.5" />
+          <path d="M74 22 A38 38 0 1 0 98 76 A30 30 0 1 1 74 22 Z" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M76 42 L80 50 L88 54 L80 58 L76 66 L72 58 L64 54 L72 50 Z" stroke="currentColor" strokeWidth="1.3" />
+          <circle cx="46" cy="70" r="14" stroke="currentColor" strokeWidth="1" opacity="0.45" />
+        </svg>
+      );
+    case 'gold':
+      // Radiant planeswalker star / sun sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="1.2" opacity="0.5" />
+          <circle cx="60" cy="60" r="24" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M60 10 L65 36 M60 110 L55 84 M10 60 L36 55 M110 60 L84 65 M24 24 L43 43 M96 96 L77 77 M96 24 L77 43 M24 96 L43 77" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M60 44 L64 56 L76 60 L64 64 L60 76 L56 64 L44 60 L56 56 Z" fill="currentColor" opacity="0.3" />
+        </svg>
+      );
+    case 'rose':
+      // Arcane crystal lotus sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <polygon points="60,14 98,60 60,106 22,60" stroke="currentColor" strokeWidth="1.4" opacity="0.65" />
+          <polygon points="60,28 84,60 60,92 36,60" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="60" cy="60" r="10" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+          <path d="M60 14 V106 M22 60 H98" stroke="currentColor" strokeWidth="1" opacity="0.4" />
+        </svg>
+      );
+    case 'ivory':
+      // Celestial halo / aegis sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="48" stroke="currentColor" strokeWidth="1.3" opacity="0.5" />
+          <circle cx="60" cy="60" r="34" stroke="currentColor" strokeWidth="1.1" strokeDasharray="6 4" opacity="0.65" />
+          <path d="M60 22 L88 38 V64 C88 81 76 93 60 100 C44 93 32 81 32 64 V38 Z" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M60 36 V84 M44 56 H76" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+        </svg>
+      );
+    default:
+      // Teal astrolabe / planar compass sigil
+      return (
+        <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="card-watermark">
+          <circle cx="60" cy="60" r="48" stroke="currentColor" strokeWidth="1.3" opacity="0.55" />
+          <ellipse cx="60" cy="60" rx="48" ry="20" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+          <ellipse cx="60" cy="60" rx="20" ry="48" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+          <circle cx="60" cy="60" r="12" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      );
+  }
 }
