@@ -2,7 +2,9 @@
 
 **A mobile-first, offline-ready life counter for Magic: The Gathering — rebuilt from scratch with Gemini Neon.**
 
-Lifewell is a single-page PWA built with React 19, TypeScript (strict), Vite, and `vite-plugin-pwa`. All state stays on your device in `localStorage` (`lifewell.neon.store.v1`) with zero accounts, backend, or tracking.
+**Live app:** <https://lifewell-neon.dustinmac123.workers.dev>
+
+Lifewell is a single-page PWA built with React 19, TypeScript (strict), Vite, and `vite-plugin-pwa`, deployed on Cloudflare Workers Static Assets. All state stays on your device in `localStorage` (`lifewell.neon.store.v1`) with zero accounts, backend, or tracking.
 
 ## Highlights
 
@@ -22,5 +24,6 @@ npm test          # Run Vitest rules & storage suite
 npm run build     # Typecheck + production build + PWA service worker
 npm run dev       # Dev server on http://localhost:3000
 npm run preview   # Production preview on http://localhost:3000
+npm run deploy    # Build and deploy to Cloudflare Workers (cf deploy)
 npm run icons     # Regenerate PWA PNG icons from public/icon.svg
 ```
