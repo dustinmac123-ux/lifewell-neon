@@ -356,6 +356,77 @@ describe('Two-Headed Giant & extra counters', () => {
       { field: 'rad', value: 2 },
     ]);
   });
+
+  it('adds, updates, and removes custom jewel tokens per player', () => {
+    let game = gameFor('commander');
+    const added = applyAction(game, {
+      type: 'addCustomToken',
+      playerIndex: 0,
+      name: '  Treasure  ',
+      color: 'topaz',
+    });
+    expect(added.changed).toBe(true);
+    expect(added.label).toBe('Player 1 added Treasure');
+    game = added.game;
+
+    const tokenId = game.players[0].customTokens[0].id;
+    expect(game.players[0].customTokens[0]).toMatchObject({
+      name: 'Treasure',
+      color: 'topaz',
+      count: 1,
+    });
+    expect(unit(game, 'player', 0).customTokens).toHaveLength(1);
+
+    const bumped = applyAction(game, {
+      type: 'customToken',
+      playerIndex: 0,
+      tokenId,
+      delta: 4,
+    });
+    expect(bumped.game.players[0].customTokens[0].count).toBe(5);
+    expect(bumped.label).toBe('Player 1 Treasure +4');
+
+    const renamed = applyAction(bumped.game, {
+      type: 'renameCustomToken',
+      playerIndex: 0,
+      tokenId,
+      name: 'Gold',
+    });
+    expect(renamed.game.players[0].customTokens[0].name).toBe('Gold');
+
+    const recolored = applyAction(renamed.game, {
+      type: 'recolorCustomToken',
+      playerIndex: 0,
+      tokenId,
+      color: 'ruby',
+    });
+    expect(recolored.game.players[0].customTokens[0].color).toBe('ruby');
+
+    const removed = applyAction(recolored.game, {
+      type: 'removeCustomToken',
+      playerIndex: 0,
+      tokenId,
+    });
+    expect(removed.game.players[0].customTokens).toHaveLength(0);
+    expect(removed.label).toBe('Player 1 removed Gold');
+  });
+
+  it('ignores blank custom token names and enforces MAX_CUSTOM_TOKENS', () => {
+    let game = gameFor('constructed');
+    expect(
+      applyAction(game, { type: 'addCustomToken', playerIndex: 0, name: '   ', color: 'ruby' })
+        .changed,
+    ).toBe(false);
+    for (let i = 0; i < 10; i += 1) {
+      game = applyAction(game, {
+        type: 'addCustomToken',
+        playerIndex: 0,
+        name: `Token ${i}`,
+        color: 'sapphire',
+      }).game;
+    }
+    expect(game.players[0].customTokens).toHaveLength(8);
+  });
 });
 
 describe('automatic outcomes', () => {

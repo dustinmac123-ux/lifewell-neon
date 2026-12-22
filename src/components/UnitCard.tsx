@@ -1,13 +1,30 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { getColor } from '../formats';
-import type { ExtraField, Game, GameAction, Target, UnitView } from '../game';
-import { BloodSplatter, ManaWatermark, Minus, Plus, Radiation, Skull, Sliders, Sparkles, Swords, Zap } from './icons';
+import { JEWEL_COLOR_MAP, type ExtraField, type Game, type GameAction, type Target, type UnitView } from '../game';
+import {
+  BloodSplatter,
+  JewelGem,
+  ManaWatermark,
+  Minus,
+  Plus,
+  PoisonBubbles,
+  Radiation,
+  RotateFlip,
+  Skull,
+  Sliders,
+  Sparkles,
+  Swords,
+  Zap,
+} from './icons';
 
 type UnitCardProps = {
   unit: UnitView;
   game: Game;
   step: 1 | 5;
   isTop: boolean;
+  isDuelOpponent?: boolean;
+  flipped: boolean;
+  onToggleFlip: () => void;
   onAction: (action: GameAction) => void;
   onOpenCounters: () => void;
 };
@@ -18,7 +35,17 @@ function ExtraIcon({ field }: { field: ExtraField }) {
   return <Radiation size={12} />;
 }
 
-export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: UnitCardProps) {
+export function UnitCard({
+  unit,
+  game,
+  step,
+  isTop,
+  isDuelOpponent = false,
+  flipped,
+  onToggleFlip,
+  onAction,
+  onOpenCounters,
+}: UnitCardProps) {
   const color = getColor(unit.color);
   const secondary = unit.secondaryColor ? getColor(unit.secondaryColor) : null;
 
@@ -28,14 +55,19 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
     intensity: 'normal' | 'heavy';
     key: number;
   } | null>(null);
+  const [poisonFx, setPoisonFx] = useState<{ heavy: boolean; key: number } | null>(null);
   const pendingDeltaRef = useRef(0);
+  const pendingPoisonRef = useRef(0);
   const settleTimerRef = useRef<number | undefined>(undefined);
   const clearDeltaTimerRef = useRef<number | undefined>(undefined);
   const impactTimerRef = useRef<number | undefined>(undefined);
+  const poisonSettleRef = useRef<number | undefined>(undefined);
+  const poisonClearRef = useRef<number | undefined>(undefined);
   const holdTimeoutRef = useRef<number | undefined>(undefined);
   const holdIntervalRef = useRef<number | undefined>(undefined);
   const suppressClickRef = useRef(false);
   const prevLifeRef = useRef(unit.life);
+  const prevPoisonRef = useRef(unit.poison);
   const prevGameIdRef = useRef(game.id);
 
   const clearHold = useCallback(() => {
@@ -50,6 +82,8 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
       window.clearTimeout(settleTimerRef.current);
       window.clearTimeout(clearDeltaTimerRef.current);
       window.clearTimeout(impactTimerRef.current);
+      window.clearTimeout(poisonSettleRef.current);
+      window.clearTimeout(poisonClearRef.current);
       clearHold();
     },
     [clearHold],
@@ -61,12 +95,17 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
     if (prevGameIdRef.current !== game.id) {
       prevGameIdRef.current = game.id;
       prevLifeRef.current = unit.life;
+      prevPoisonRef.current = unit.poison;
       pendingDeltaRef.current = 0;
+      pendingPoisonRef.current = 0;
       setPendingDelta(0);
       setImpact(null);
+      setPoisonFx(null);
       window.clearTimeout(settleTimerRef.current);
       window.clearTimeout(clearDeltaTimerRef.current);
       window.clearTimeout(impactTimerRef.current);
+      window.clearTimeout(poisonSettleRef.current);
+      window.clearTimeout(poisonClearRef.current);
       return;
     }
 
@@ -99,6 +138,27 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
       }, net !== 0 ? 700 : 120);
     }, 650);
   }, [unit.life, game.id]);
+
+  // Trigger bubbling green venom effect after a brief 450ms settle pause when poison increases.
+  useEffect(() => {
+    const diff = unit.poison - prevPoisonRef.current;
+    prevPoisonRef.current = unit.poison;
+    if (diff === 0) return;
+
+    pendingPoisonRef.current += diff;
+    window.clearTimeout(poisonSettleRef.current);
+
+    poisonSettleRef.current = window.setTimeout(() => {
+      const netPoison = pendingPoisonRef.current;
+      pendingPoisonRef.current = 0;
+      if (netPoison > 0) {
+        const heavy = netPoison >= 3 || unit.poison >= game.poisonLimit;
+        setPoisonFx({ heavy, key: Date.now() });
+        window.clearTimeout(poisonClearRef.current);
+        poisonClearRef.current = window.setTimeout(() => setPoisonFx(null), 1450);
+      }
+    }, 450);
+  }, [unit.poison, game.poisonLimit]);
 
   const target: Target = { kind: unit.kind, index: unit.index };
 
@@ -163,11 +223,12 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
     ? (game.startingLifeBySeat[unit.index * 2] ?? 30)
     : (game.startingLifeBySeat[unit.index] ?? 20);
   const lowLife = !unit.out && unit.life > 0 && unit.life <= Math.max(4, Math.ceil(startingLife * 0.2));
+  const visibleTokens = unit.customTokens.filter((token) => token.count > 0);
   const reasonText = unit.reasons.join(' · ');
 
   return (
     <section
-      className={`unit-card${isTop ? ' is-top' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}`}
+      className={`unit-card${isTop ? ' is-top' : ''}${isDuelOpponent ? ' is-duel-opponent' : ''}${flipped ? ' is-flipped' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}${poisonFx ? ' is-fx-poison' : ''}`}
       style={style}
       aria-label={`${unit.displayName}: ${unit.life} life${unit.out ? `, would lose (${reasonText})` : ''}`}
     >
@@ -190,6 +251,15 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
           {impact.kind === 'loss' && (
             <BloodSplatter heavy={impact.intensity === 'heavy'} variant={impact.key % 4} />
           )}
+        </div>
+      )}
+      {poisonFx && (
+        <div
+          key={poisonFx.key}
+          className={`unit-fx unit-fx--poison${poisonFx.heavy ? ' unit-fx--heavy' : ''}`}
+          aria-hidden="true"
+        >
+          <PoisonBubbles heavy={poisonFx.heavy} />
         </div>
       )}
 
@@ -223,6 +293,16 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
             ))}
           </button>
         )}
+        <button
+          type="button"
+          className="unit-flip-btn"
+          onClick={onToggleFlip}
+          aria-pressed={flipped}
+          aria-label={`Flip ${unit.displayName} card ${flipped ? 'right-side up' : 'upside down'}`}
+          title={flipped ? 'Flip right-side up' : 'Flip upside down for across the table'}
+        >
+          <RotateFlip size={13} />
+        </button>
       </header>
 
       <div className="life-stage">
@@ -299,6 +379,70 @@ export function UnitCard({ unit, game, step, isTop, onAction, onOpenCounters }: 
           </span>
         </button>
       </div>
+
+      {visibleTokens.length > 0 && (
+        <div className="jewel-tray" aria-label={`${unit.displayName} custom tokens`}>
+          {visibleTokens.map((token) => {
+            const gem = JEWEL_COLOR_MAP[token.color] ?? JEWEL_COLOR_MAP.topaz;
+            return (
+              <div
+                key={token.id}
+                className="jewel-stepper"
+                style={
+                  {
+                    '--gem-fill': gem.fill,
+                    '--gem-glow': gem.glow,
+                  } as CSSProperties
+                }
+              >
+                <button
+                  type="button"
+                  className="jewel-step-btn"
+                  onClick={() =>
+                    onAction({
+                      type: 'customToken',
+                      playerIndex: token.playerIndex,
+                      tokenId: token.id,
+                      delta: -1,
+                    })
+                  }
+                  aria-label={`${token.ownerName}: remove one ${token.name}`}
+                  title={`Remove 1 ${token.name}`}
+                >
+                  <Minus size={11} strokeWidth={2.5} />
+                </button>
+                <button
+                  type="button"
+                  className="jewel-chip"
+                  onClick={onOpenCounters}
+                  aria-label={`${token.name}: ${token.count}. Open counters`}
+                  title={`${token.name}: ${token.count} · tap to edit`}
+                >
+                  <JewelGem color={token.color} size={14} />
+                  <span className="jewel-name">{token.name}</span>
+                  <span className="jewel-count">{token.count}</span>
+                </button>
+                <button
+                  type="button"
+                  className="jewel-step-btn"
+                  onClick={() =>
+                    onAction({
+                      type: 'customToken',
+                      playerIndex: token.playerIndex,
+                      tokenId: token.id,
+                      delta: 1,
+                    })
+                  }
+                  aria-label={`${token.ownerName}: add one ${token.name}`}
+                  title={`Add 1 ${token.name}`}
+                >
+                  <Plus size={11} strokeWidth={2.5} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <footer className="unit-foot">
         <div className={`poison-stepper${poisonTone}`} title={`Poison (${unit.poison}/${game.poisonLimit})`}>

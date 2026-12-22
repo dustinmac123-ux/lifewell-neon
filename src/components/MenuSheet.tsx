@@ -1,7 +1,7 @@
 import { FORMAT_MAP, type FormatId } from '../formats';
 import type { Game } from '../game';
 import type { Prefs } from '../storage';
-import { Flag, Sun, Vibrate } from './icons';
+import { Flag, RotateFlip, Sun, Vibrate } from './icons';
 import { Sheet } from './Sheet';
 
 type MenuSheetProps = {
@@ -78,6 +78,22 @@ export function MenuSheet({
       </div>
 
       <div className="settings-box">
+        <label className="toggle-row">
+          <span className="toggle-icon" aria-hidden="true">
+            <RotateFlip size={18} />
+          </span>
+          <span className="toggle-text">
+            <strong>Tabletop seating</strong>
+            <small>Flip opposite-side seats 180° for across-the-table play.</small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            checked={prefs.tabletopFlip}
+            onChange={(event) => onPrefsChange({ tabletopFlip: event.target.checked })}
+          />
+        </label>
         <label className="toggle-row">
           <span className="toggle-icon" aria-hidden="true">
             <Sun size={18} />

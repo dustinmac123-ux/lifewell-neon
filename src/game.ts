@@ -12,6 +12,40 @@ import {
 
 export type ExtraField = 'energy' | 'experience' | 'rad';
 
+export type JewelColor = 'ruby' | 'sapphire' | 'emerald' | 'amethyst' | 'topaz' | 'diamond';
+
+export const JEWEL_COLORS: { id: JewelColor; name: string; fill: string; highlight: string; glow: string }[] = [
+  { id: 'topaz', name: 'Topaz', fill: '#f5b83d', highlight: '#fff2b8', glow: 'rgba(245, 184, 61, 0.5)' },
+  { id: 'ruby', name: 'Ruby', fill: '#ff4d6d', highlight: '#ffc2ce', glow: 'rgba(255, 77, 109, 0.5)' },
+  { id: 'sapphire', name: 'Sapphire', fill: '#4da6ff', highlight: '#c7e3ff', glow: 'rgba(77, 166, 255, 0.5)' },
+  { id: 'emerald', name: 'Emerald', fill: '#3ee885', highlight: '#c4ffdc', glow: 'rgba(62, 232, 133, 0.5)' },
+  { id: 'amethyst', name: 'Amethyst', fill: '#c77dff', highlight: '#ecd1ff', glow: 'rgba(199, 125, 255, 0.5)' },
+  { id: 'diamond', name: 'Diamond', fill: '#dceeff', highlight: '#ffffff', glow: 'rgba(220, 238, 255, 0.55)' },
+];
+
+export const JEWEL_COLOR_MAP = Object.fromEntries(
+  JEWEL_COLORS.map((j) => [j.id, j]),
+) as Record<JewelColor, (typeof JEWEL_COLORS)[number]>;
+
+export function nextJewelColor(id: JewelColor): JewelColor {
+  const index = JEWEL_COLORS.findIndex((j) => j.id === id);
+  return JEWEL_COLORS[(index + 1) % JEWEL_COLORS.length].id;
+}
+
+export const MAX_CUSTOM_TOKENS = 8;
+
+export type CustomToken = {
+  id: string;
+  name: string;
+  color: JewelColor;
+  count: number;
+};
+
+export type UnitTokenView = CustomToken & {
+  playerIndex: number;
+  ownerName: string;
+};
+
 export type Target = {
   kind: 'player' | 'team';
   index: number;
@@ -28,6 +62,7 @@ export type PlayerState = {
   rad: number;
   commanders: string[];
   commanderDamage: Record<string, number>;
+  customTokens: CustomToken[];
 };
 
 export type TeamState = {
@@ -84,6 +119,7 @@ export type UnitView = {
   maxIncoming: number;
   sources: CommanderRef[];
   activeExtras: ExtraSummary[];
+  customTokens: UnitTokenView[];
   teamName?: string;
   memberIndexes?: number[];
   isArchenemy: boolean;
@@ -96,7 +132,12 @@ export type GameAction =
   | { type: 'poison'; target: Target; delta: number }
   | { type: 'commander'; target: Target; commanderId: string; delta: number }
   | { type: 'addPartner'; ownerId: string }
-  | { type: 'extra'; playerIndex: number; field: ExtraField; delta: number };
+  | { type: 'extra'; playerIndex: number; field: ExtraField; delta: number }
+  | { type: 'addCustomToken'; playerIndex: number; name: string; color: JewelColor }
+  | { type: 'customToken'; playerIndex: number; tokenId: string; delta: number }
+  | { type: 'renameCustomToken'; playerIndex: number; tokenId: string; name: string }
+  | { type: 'recolorCustomToken'; playerIndex: number; tokenId: string; color: JewelColor }
+  | { type: 'removeCustomToken'; playerIndex: number; tokenId: string };
 
 export type ActionResult = {
   game: Game;
@@ -142,6 +183,7 @@ export function createGame(setup: Setup, now: Date = new Date()): Game {
       rad: 0,
       commanders: [`${id}c1`],
       commanderDamage: {},
+      customTokens: [],
     };
   });
 
@@ -280,6 +322,14 @@ export function getUnitViews(game: Game): UnitView[] {
         maxIncoming,
         sources,
         activeExtras: summarizeExtras(members),
+        customTokens: members.flatMap((member) => {
+          const memberIdx = game.players.findIndex((p) => p.id === member.id);
+          return (member.customTokens ?? []).map((token) => ({
+            ...token,
+            playerIndex: memberIdx,
+            ownerName: member.name,
+          }));
+        }),
         teamName: team.name,
         memberIndexes: team.playerIds
           .map((id) => game.players.findIndex((player) => player.id === id))
@@ -309,6 +359,11 @@ export function getUnitViews(game: Game): UnitView[] {
       maxIncoming,
       sources,
       activeExtras: summarizeExtras([player]),
+      customTokens: (player.customTokens ?? []).map((token) => ({
+        ...token,
+        playerIndex: index,
+        ownerName: player.name,
+      })),
       isArchenemy: game.archenemy && index === 0,
       reasons,
       out: reasons.length > 0,
@@ -431,6 +486,94 @@ export function applyAction(game: Game, action: GameAction): ActionResult {
       game: next,
       changed: true,
       label: `${player.name} ${COUNTER_LABELS[action.field]} ${signed(actual)}`,
+    };
+  }
+
+  if (action.type === 'addCustomToken') {
+    const player = next.players[action.playerIndex];
+    if (!player) return unchanged(game);
+    if (!Array.isArray(player.customTokens)) player.customTokens = [];
+    if (player.customTokens.length >= MAX_CUSTOM_TOKENS) return unchanged(game);
+    const trimmed = action.name.trim().slice(0, 18);
+    if (!trimmed) return unchanged(game);
+    const color: JewelColor = action.color in JEWEL_COLOR_MAP ? action.color : 'topaz';
+    const token: CustomToken = {
+      id: makeId(),
+      name: trimmed,
+      color,
+      count: 1,
+    };
+    player.customTokens.push(token);
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} added ${trimmed}`,
+    };
+  }
+
+  if (action.type === 'customToken') {
+    const player = next.players[action.playerIndex];
+    if (!player || !Array.isArray(player.customTokens)) return unchanged(game);
+    const token = player.customTokens.find((t) => t.id === action.tokenId);
+    if (!token) return unchanged(game);
+    const before = token.count;
+    const after = clamp(before + action.delta, 0, COUNTER_MAX);
+    const actual = after - before;
+    if (actual === 0) return unchanged(game);
+    token.count = after;
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} ${token.name} ${signed(actual)}`,
+    };
+  }
+
+  if (action.type === 'renameCustomToken') {
+    const player = next.players[action.playerIndex];
+    if (!player || !Array.isArray(player.customTokens)) return unchanged(game);
+    const token = player.customTokens.find((t) => t.id === action.tokenId);
+    if (!token) return unchanged(game);
+    const trimmed = action.name.trim().slice(0, 18);
+    if (!trimmed || trimmed === token.name) return unchanged(game);
+    const prev = token.name;
+    token.name = trimmed;
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} renamed ${prev} to ${trimmed}`,
+    };
+  }
+
+  if (action.type === 'recolorCustomToken') {
+    const player = next.players[action.playerIndex];
+    if (!player || !Array.isArray(player.customTokens)) return unchanged(game);
+    const token = player.customTokens.find((t) => t.id === action.tokenId);
+    if (!token || !(action.color in JEWEL_COLOR_MAP) || token.color === action.color) {
+      return unchanged(game);
+    }
+    token.color = action.color;
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} ${token.name} jewel changed`,
+    };
+  }
+
+  if (action.type === 'removeCustomToken') {
+    const player = next.players[action.playerIndex];
+    if (!player || !Array.isArray(player.customTokens)) return unchanged(game);
+    const idx = player.customTokens.findIndex((t) => t.id === action.tokenId);
+    if (idx < 0) return unchanged(game);
+    const [removed] = player.customTokens.splice(idx, 1);
+    next.updatedAt = new Date().toISOString();
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} removed ${removed.name}`,
     };
   }
 

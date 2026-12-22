@@ -11,9 +11,13 @@ import {
 } from './formats';
 import {
   COUNTER_MAX,
+  JEWEL_COLOR_MAP,
   LIFE_MAX,
   LIFE_MIN,
+  MAX_CUSTOM_TOKENS,
+  type CustomToken,
   type Game,
+  type JewelColor,
   type PlayerState,
   type TeamState,
 } from './game';
@@ -34,6 +38,7 @@ export type ActiveGame = {
 export type Prefs = {
   keepAwake: boolean;
   haptics: boolean;
+  tabletopFlip: boolean;
 };
 
 export type StoredState = {
@@ -48,7 +53,7 @@ export function initialStore(): StoredState {
     version: 1,
     setup: makeSetup('commander'),
     active: null,
-    prefs: { keepAwake: true, haptics: true },
+    prefs: { keepAwake: true, haptics: true, tabletopFlip: true },
   };
 }
 
@@ -71,6 +76,32 @@ function sanitizeDamageMap(raw: unknown): Record<string, number> | null {
     result[key] = amount;
   }
   return result;
+}
+
+function sanitizeCustomTokens(raw: unknown): CustomToken[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) return null;
+  const tokens: CustomToken[] = [];
+  const seenIds = new Set<string>();
+  for (const item of raw.slice(0, MAX_CUSTOM_TOKENS)) {
+    if (!isRecord(item)) return null;
+    if (typeof item.id !== 'string' || !item.id.trim() || seenIds.has(item.id)) return null;
+    if (typeof item.name !== 'string' || !item.name.trim()) return null;
+    const count = finiteInt(item.count, 0, COUNTER_MAX);
+    if (count === null) return null;
+    const color: JewelColor =
+      typeof item.color === 'string' && item.color in JEWEL_COLOR_MAP
+        ? (item.color as JewelColor)
+        : 'topaz';
+    seenIds.add(item.id);
+    tokens.push({
+      id: item.id,
+      name: item.name.trim().slice(0, 18),
+      color,
+      count,
+    });
+  }
+  return tokens;
 }
 
 function sanitizePlayer(raw: unknown, index: number): PlayerState | null {
@@ -105,6 +136,9 @@ function sanitizePlayer(raw: unknown, index: number): PlayerState | null {
   const commanderDamage = sanitizeDamageMap(raw.commanderDamage);
   if (!commanderDamage) return null;
 
+  const customTokens = sanitizeCustomTokens(raw.customTokens);
+  if (!customTokens) return null;
+
   const color =
     typeof raw.color === 'string' && raw.color in COLOR_MAP
       ? raw.color
@@ -121,6 +155,7 @@ function sanitizePlayer(raw: unknown, index: number): PlayerState | null {
     rad,
     commanders: [...(raw.commanders as string[])],
     commanderDamage,
+    customTokens,
   };
 }
 
@@ -251,6 +286,7 @@ export function parseStore(raw: unknown): StoredState {
     prefs: {
       keepAwake: typeof rawPrefs.keepAwake === 'boolean' ? rawPrefs.keepAwake : true,
       haptics: typeof rawPrefs.haptics === 'boolean' ? rawPrefs.haptics : true,
+      tabletopFlip: typeof rawPrefs.tabletopFlip === 'boolean' ? rawPrefs.tabletopFlip : true,
     },
   };
 }

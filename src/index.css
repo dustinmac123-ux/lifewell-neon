@@ -1229,6 +1229,11 @@ input:focus-visible {
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
+/* In portrait 1v1 / 2HG tabletop mode, put Player 2 / Team 2 on top facing across the table */
+.board--duel.is-tabletop .unit-card.is-duel-opponent {
+  order: -1;
+}
+
 .board--pod {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
@@ -1256,11 +1261,15 @@ input:focus-visible {
     inset 0 1px 0 color-mix(in srgb, var(--accent) 62%, rgba(255, 255, 255, 0.2)),
     inset 0 0 28px color-mix(in srgb, var(--accent) 10%, transparent),
     0 12px 28px rgba(0, 0, 0, 0.38);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   container-type: inline-size;
-  transition: border-color 180ms ease, box-shadow 220ms ease, filter 220ms ease;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 220ms ease, filter 220ms ease;
+}
+
+.unit-card.is-flipped {
+  transform: rotate(180deg);
 }
 
 .unit-sheen {
@@ -1637,6 +1646,209 @@ input:focus-visible {
   }
 }
 
+/* Bubbling toxic green poison / venom effect */
+.unit-card.is-fx-poison {
+  border-color: rgba(112, 255, 134, 0.92);
+  box-shadow:
+    inset 0 0 38px rgba(42, 214, 96, 0.42),
+    0 0 26px rgba(68, 240, 118, 0.4);
+}
+
+.unit-fx--poison {
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 100% 58% at 50% 104%,
+      rgba(90, 255, 118, 0.44) 0%,
+      rgba(22, 168, 72, 0.34) 48%,
+      transparent 82%
+    );
+  box-shadow:
+    inset 0 0 0 2.5px rgba(108, 255, 132, 0.88),
+    inset 0 -24px 48px -4px rgba(34, 214, 92, 0.62),
+    inset 0 0 58px 8px rgba(18, 128, 52, 0.46);
+  animation: fx-venom-glow 1.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.unit-fx--poison.unit-fx--heavy {
+  background:
+    radial-gradient(
+      ellipse 110% 68% at 50% 104%,
+      rgba(128, 255, 116, 0.58) 0%,
+      rgba(26, 190, 82, 0.44) 52%,
+      transparent 86%
+    );
+  box-shadow:
+    inset 0 0 0 3.5px rgba(142, 255, 128, 0.96),
+    inset 0 -32px 62px -4px rgba(44, 232, 102, 0.78),
+    inset 0 0 76px 14px rgba(18, 146, 58, 0.58);
+}
+
+.poison-bubbles-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 6px rgba(72, 245, 118, 0.55));
+  pointer-events: none;
+}
+
+.poison-bubbles-svg .venom-pool {
+  transform-origin: 50% 100%;
+  animation: venom-simmer 1.42s ease-in-out forwards;
+}
+
+.poison-bubbles-svg .venom-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: venom-bubble-rise var(--b-dur, 1.25s) ease-out var(--b-delay, 0ms) forwards;
+}
+
+@keyframes fx-venom-glow {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  66% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes venom-simmer {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scaleY(0.7);
+  }
+  18% {
+    opacity: 0.96;
+    transform: translateY(0) scaleY(1.06);
+  }
+  46% {
+    transform: translateY(2px) scaleY(0.96);
+  }
+  72% {
+    opacity: 0.86;
+    transform: translateY(-2px) scaleY(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scaleY(0.8);
+  }
+}
+
+@keyframes venom-bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 14px) scale(0.45);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate(calc(var(--b-drift, 6px) * 0.35), -26px) scale(1);
+  }
+  58% {
+    opacity: 0.9;
+    transform: translate(var(--b-drift, 6px), -118px) scale(1.16);
+  }
+  84% {
+    opacity: 0.65;
+    transform: translate(calc(var(--b-drift, 6px) * -0.4), -178px) scale(1.28);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -214px) scale(1.48);
+  }
+}
+
+/* Custom token jewel tray on UnitCard */
+.jewel-tray {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px 4px;
+  min-width: 0;
+}
+
+.jewel-stepper {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gem-fill) 52%, rgba(255, 255, 255, 0.14));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--gem-fill) 22%, rgba(10, 12, 22, 0.78)),
+    rgba(8, 10, 18, 0.78)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 10px color-mix(in srgb, var(--gem-glow) 45%, transparent);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.jewel-step-btn {
+  width: 24px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: 0 0 auto;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.jewel-step-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+
+.jewel-step-btn:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.jewel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.jewel-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 82px;
+  color: var(--ink-dim);
+}
+
+.jewel-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.jewel-gem {
+  flex: 0 0 auto;
+}
+
 /* Low-life ember heartbeat warning */
 .unit-card.is-low {
   animation: low-life-pulse 2.2s ease-in-out infinite;
@@ -1749,6 +1961,31 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.unit-flip-btn {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.26);
+  color: rgba(246, 243, 236, 0.62);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.unit-flip-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.unit-flip-btn[aria-pressed='true'] {
+  color: var(--gold-bright);
+  border-color: rgba(235, 185, 93, 0.38);
+}
+
 .mini-extra {
   display: inline-flex;
   align-items: center;
@@ -1771,6 +2008,7 @@ input:focus-visible {
 .life-stage {
   position: relative;
   z-index: 2;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
@@ -2597,6 +2835,134 @@ input:focus-visible {
   color: #ffadb1;
 }
 
+/* Custom tokens inside CounterSheet */
+.custom-tokens-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-token-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-token-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.token-gem-btn {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.3);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: border-color 120ms ease, transform 100ms ease;
+}
+
+.token-gem-btn:hover {
+  border-color: rgba(235, 185, 93, 0.5);
+}
+
+.token-gem-btn:active {
+  transform: scale(0.92);
+}
+
+.token-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition: border-color 130ms ease, background-color 130ms ease;
+}
+
+.token-name-input:focus {
+  border-color: rgba(235, 185, 93, 0.6);
+  background: rgba(0, 0, 0, 0.42);
+  outline: none;
+}
+
+.token-name-input::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.token-remove {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.token-remove:hover {
+  background: rgba(255, 107, 114, 0.16);
+  color: #ffb2b6;
+}
+
+.token-creator {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.custom-tokens-wrap > .token-creator:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.jewel-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jewel-swatch {
+  width: 34px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.28);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: border-color 130ms ease, background-color 130ms ease, transform 110ms ease;
+}
+
+.jewel-swatch:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.jewel-swatch[aria-pressed='true'] {
+  border-color: var(--gold-bright);
+  background: rgba(235, 185, 93, 0.16);
+  box-shadow: 0 0 12px rgba(235, 185, 93, 0.28);
+  transform: scale(1.06);
+}
+
 /* Extra counters */
 .extra-list {
   display: flex;
@@ -2996,6 +3362,9 @@ input:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
   }
+  .board--duel.is-tabletop .unit-card.is-duel-opponent {
+    order: 0;
+  }
   .board--pod[data-count='3'] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -3034,6 +3403,9 @@ input:focus-visible {
   .board--duel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
+  }
+  .board--duel.is-tabletop .unit-card.is-duel-opponent {
+    order: 0;
   }
   .board--pod[data-count='3'] {
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -1,7 +1,19 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { FORMAT_MAP, getColor } from '../formats';
-import type { ExtraField, Game, GameAction, Target, UnitView } from '../game';
-import { Minus, Plus, Radiation, Skull, Sparkles, Zap } from './icons';
+import {
+  JEWEL_COLOR_MAP,
+  JEWEL_COLORS,
+  MAX_CUSTOM_TOKENS,
+  nextJewelColor,
+  type CustomToken,
+  type ExtraField,
+  type Game,
+  type GameAction,
+  type JewelColor,
+  type Target,
+  type UnitView,
+} from '../game';
+import { JewelGem, Minus, Plus, Radiation, Skull, Sparkles, X, Zap } from './icons';
 import { Sheet } from './Sheet';
 
 type CounterSheetProps = {
@@ -80,6 +92,197 @@ function ExtraRows({
           />
         </div>
       ))}
+    </div>
+  );
+}
+
+function EditableTokenRow({
+  token,
+  playerIndex,
+  playerName,
+  onAction,
+}: {
+  token: CustomToken;
+  playerIndex: number;
+  playerName: string;
+  onAction: (action: GameAction) => void;
+}) {
+  const [draftName, setDraftName] = useState(token.name);
+
+  useEffect(() => {
+    setDraftName(token.name);
+  }, [token.name]);
+
+  const commitName = () => {
+    const trimmed = draftName.trim();
+    if (!trimmed) {
+      setDraftName(token.name);
+      return;
+    }
+    if (trimmed !== token.name) {
+      onAction({ type: 'renameCustomToken', playerIndex, tokenId: token.id, name: trimmed });
+    }
+  };
+
+  const jewelName = JEWEL_COLOR_MAP[token.color]?.name ?? 'Topaz';
+
+  return (
+    <div className="custom-token-row">
+      <button
+        type="button"
+        className="token-gem-btn"
+        onClick={() =>
+          onAction({
+            type: 'recolorCustomToken',
+            playerIndex,
+            tokenId: token.id,
+            color: nextJewelColor(token.color),
+          })
+        }
+        aria-label={`Change ${token.name} jewel color. Current: ${jewelName}`}
+        title={`${jewelName} jewel · tap to cycle color`}
+      >
+        <JewelGem color={token.color} size={19} />
+      </button>
+      <input
+        type="text"
+        className="token-name-input"
+        maxLength={18}
+        value={draftName}
+        onChange={(event) => setDraftName(event.target.value)}
+        onBlur={commitName}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.currentTarget.blur();
+          }
+        }}
+        aria-label={`Rename ${token.name} token for ${playerName}`}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <MiniStepper
+        value={token.count}
+        onChange={(delta) =>
+          onAction({ type: 'customToken', playerIndex, tokenId: token.id, delta })
+        }
+        addLabel={`${playerName}: add one ${token.name}`}
+        removeLabel={`${playerName}: remove one ${token.name}`}
+      />
+      <button
+        type="button"
+        className="token-remove"
+        onClick={() => onAction({ type: 'removeCustomToken', playerIndex, tokenId: token.id })}
+        aria-label={`Remove ${token.name} token from ${playerName}`}
+        title={`Delete ${token.name}`}
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
+
+function CustomTokenRows({
+  game,
+  playerIndex,
+  playerName,
+  onAction,
+}: {
+  game: Game;
+  playerIndex: number;
+  playerName: string;
+  onAction: (action: GameAction) => void;
+}) {
+  const player = game.players[playerIndex];
+  const tokens = player?.customTokens ?? [];
+  const [name, setName] = useState('');
+  const [color, setColor] = useState<JewelColor>(
+    () => JEWEL_COLORS[tokens.length % JEWEL_COLORS.length].id,
+  );
+
+  if (!player) return null;
+  const atLimit = tokens.length >= MAX_CUSTOM_TOKENS;
+
+  const createToken = () => {
+    if (atLimit) return;
+    const trimmed = name.trim() || `Token ${tokens.length + 1}`;
+    onAction({ type: 'addCustomToken', playerIndex, name: trimmed, color });
+    setName('');
+    setColor(JEWEL_COLORS[(tokens.length + 1) % JEWEL_COLORS.length].id);
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    createToken();
+  };
+
+  const jewelName = JEWEL_COLOR_MAP[color]?.name ?? 'Topaz';
+
+  return (
+    <div className="custom-tokens-wrap">
+      {tokens.length > 0 && (
+        <div className="custom-token-list">
+          {tokens.map((token) => (
+            <EditableTokenRow
+              key={token.id}
+              token={token}
+              playerIndex={playerIndex}
+              playerName={playerName}
+              onAction={onAction}
+            />
+          ))}
+        </div>
+      )}
+
+      {!atLimit && (
+        <form className="token-creator" onSubmit={handleSubmit}>
+          <div className="custom-token-row custom-token-row--draft">
+            <button
+              type="button"
+              className="token-gem-btn"
+              onClick={() => setColor(nextJewelColor(color))}
+              aria-label={`Change new token jewel color. Current: ${jewelName}`}
+              title={`${jewelName} jewel · tap to cycle color`}
+            >
+              <JewelGem color={color} size={19} />
+            </button>
+            <input
+              type="text"
+              className="token-name-input"
+              maxLength={18}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="New token (e.g. Treasure)"
+              aria-label={`New custom token name for ${playerName}`}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <MiniStepper
+              value={0}
+              onChange={(delta) => {
+                if (delta > 0) createToken();
+              }}
+              addLabel={`Create and add one ${name.trim() || 'custom'} token for ${playerName}`}
+              removeLabel="Remove token"
+            />
+          </div>
+          <div className="jewel-picker" role="group" aria-label="Choose jewel color">
+            {JEWEL_COLORS.map((j) => (
+              <button
+                key={j.id}
+                type="button"
+                className="jewel-swatch"
+                aria-pressed={color === j.id}
+                aria-label={`${j.name} jewel`}
+                title={j.name}
+                onClick={() => setColor(j.id)}
+              >
+                <JewelGem color={j.id} size={17} />
+              </button>
+            ))}
+          </div>
+        </form>
+      )}
     </div>
   );
 }
@@ -251,22 +454,37 @@ export function CounterSheet({ open, onClose, game, unit, onAction }: CounterShe
       )}
 
       {unit.kind === 'player' ? (
-        <section className="counter-section" aria-label="Extra counters">
-          <div className="counter-head">
-            <h3>Extra counters</h3>
-            <span className="hint">Energy · experience · rad</span>
-          </div>
-          <ExtraRows
-            game={game}
-            playerIndex={unit.index}
-            playerName={unit.displayName}
-            onAction={onAction}
-          />
-        </section>
+        <>
+          <section className="counter-section" aria-label="Custom tokens">
+            <div className="counter-head">
+              <h3>Custom tokens</h3>
+              <span className="hint">Shown as jewels on card</span>
+            </div>
+            <CustomTokenRows
+              game={game}
+              playerIndex={unit.index}
+              playerName={unit.displayName}
+              onAction={onAction}
+            />
+          </section>
+
+          <section className="counter-section" aria-label="Extra counters">
+            <div className="counter-head">
+              <h3>Extra counters</h3>
+              <span className="hint">Energy · experience · rad</span>
+            </div>
+            <ExtraRows
+              game={game}
+              playerIndex={unit.index}
+              playerName={unit.displayName}
+              onAction={onAction}
+            />
+          </section>
+        </>
       ) : (
         <section className="counter-section" aria-label="Player counters">
           <div className="counter-head">
-            <h3>Player counters</h3>
+            <h3>Player counters &amp; tokens</h3>
             <span className="hint">Tracked per teammate</span>
           </div>
           {(unit.memberIndexes ?? []).map((playerIndex) => {
@@ -281,6 +499,12 @@ export function CounterSheet({ open, onClose, game, unit, onAction }: CounterShe
                   />
                   {player.name}
                 </div>
+                <CustomTokenRows
+                  game={game}
+                  playerIndex={playerIndex}
+                  playerName={player.name}
+                  onAction={onAction}
+                />
                 <ExtraRows
                   game={game}
                   playerIndex={playerIndex}

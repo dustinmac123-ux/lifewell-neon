@@ -1,4 +1,5 @@
-import { useId, type SVGProps } from 'react';
+import { useId, type CSSProperties, type SVGProps } from 'react';
+import { JEWEL_COLOR_MAP, type JewelColor } from '../game';
 
 type IconProps = SVGProps<SVGSVGElement> & {
   size?: number;
@@ -224,6 +225,166 @@ export function Radiation({ size = 14, strokeWidth = 2, ...props }: IconProps) {
       <path d="M12 3a9 9 0 0 1 7.8 4.5l-4.2 2.4A4.2 4.2 0 0 0 12 7.8V3Z" />
       <path d="M4.2 7.5A9 9 0 0 1 12 3v4.8a4.2 4.2 0 0 0-3.6 2.1L4.2 7.5Z" />
       <path d="M12 21a9 9 0 0 1-7.8-4.5l4.2-2.4a4.2 4.2 0 0 0 7.2 0l4.2 2.4A9 9 0 0 1 12 21Z" />
+    </svg>
+  );
+}
+
+export function RotateFlip({ size = 15, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+      <path d="M16 16h5v5" />
+    </svg>
+  );
+}
+
+/** Faceted glowing gemstone icon for custom player tokens */
+export function JewelGem({
+  color,
+  size = 18,
+}: {
+  color: JewelColor;
+  size?: number;
+}) {
+  const uid = useId();
+  const palette = JEWEL_COLOR_MAP[color] ?? JEWEL_COLOR_MAP.topaz;
+  const gradId = `gem-${uid}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="jewel-gem"
+      style={{ filter: `drop-shadow(0 0 6px ${palette.glow})` }}
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={palette.highlight} />
+          <stop offset="48%" stopColor={palette.fill} />
+          <stop offset="100%" stopColor={palette.fill} stopOpacity="0.65" />
+        </linearGradient>
+      </defs>
+      {/* Outer cut gem silhouette */}
+      <polygon
+        points="12,2 20,8.5 17,21 7,21 4,8.5"
+        fill={`url(#${gradId})`}
+        stroke={palette.highlight}
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      {/* Top crown facet */}
+      <polygon
+        points="12,5.5 16.2,9.2 14.4,16.5 9.6,16.5 7.8,9.2"
+        fill={palette.highlight}
+        fillOpacity="0.28"
+      />
+      {/* Facet ridge lines */}
+      <path
+        d="M12 2 L12 5.5 M20 8.5 L16.2 9.2 M4 8.5 L7.8 9.2 M17 21 L14.4 16.5 M7 21 L9.6 16.5"
+        stroke={palette.highlight}
+        strokeOpacity="0.55"
+        strokeWidth="0.9"
+      />
+      {/* Specular gleam */}
+      <polygon points="10.2,6.4 12.6,6.4 10.6,9.5 8.8,8.7" fill="#ffffff" fillOpacity="0.72" />
+    </svg>
+  );
+}
+
+/** Bubbling toxic venom overlay rising from the bottom of the card on poison gain */
+export function PoisonBubbles({ heavy }: { heavy: boolean }) {
+  const uid = useId();
+  const bubbleGrad = `venom-b-${uid}`;
+  const poolGrad = `venom-p-${uid}`;
+
+  const bubbles = [
+    { cx: 34, cy: 332, r: 10, delay: '0ms', dur: '1.25s', drift: '-6px' },
+    { cx: 74, cy: 344, r: 6.5, delay: '90ms', dur: '1.15s', drift: '8px' },
+    { cx: 112, cy: 336, r: 13, delay: '40ms', dur: '1.32s', drift: '-8px' },
+    { cx: 152, cy: 348, r: 8, delay: '140ms', dur: '1.2s', drift: '6px' },
+    { cx: 194, cy: 334, r: 11.5, delay: '60ms', dur: '1.28s', drift: '-7px' },
+    { cx: 236, cy: 342, r: 7.5, delay: '110ms', dur: '1.18s', drift: '9px' },
+    { cx: 268, cy: 330, r: 9.5, delay: '30ms', dur: '1.24s', drift: '-5px' },
+    { cx: 52, cy: 354, r: 5, delay: '220ms', dur: '1.1s', drift: '5px' },
+    { cx: 132, cy: 356, r: 6, delay: '260ms', dur: '1.15s', drift: '-6px' },
+    { cx: 214, cy: 352, r: 5.5, delay: '200ms', dur: '1.12s', drift: '7px' },
+    ...(heavy
+      ? [
+          { cx: 22, cy: 346, r: 8.5, delay: '160ms', dur: '1.22s', drift: '6px' },
+          { cx: 92, cy: 326, r: 14, delay: '120ms', dur: '1.34s', drift: '-9px' },
+          { cx: 174, cy: 324, r: 12.5, delay: '180ms', dur: '1.3s', drift: '8px' },
+          { cx: 252, cy: 322, r: 11, delay: '150ms', dur: '1.26s', drift: '-8px' },
+          { cx: 282, cy: 348, r: 7, delay: '240ms', dur: '1.16s', drift: '-5px' },
+        ]
+      : []),
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 300 360"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+      className={`poison-bubbles-svg${heavy ? ' is-heavy' : ''}`}
+    >
+      <defs>
+        <radialGradient id={bubbleGrad} cx="35%" cy="32%" r="68%">
+          <stop offset="0%" stopColor="#d8ff9e" stopOpacity="0.95" />
+          <stop offset="38%" stopColor="#58f079" stopOpacity="0.72" />
+          <stop offset="78%" stopColor="#148c3b" stopOpacity="0.62" />
+          <stop offset="100%" stopColor="#08421b" stopOpacity="0.85" />
+        </radialGradient>
+        <linearGradient id={poolGrad} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#54f574" stopOpacity="0.52" />
+          <stop offset="55%" stopColor="#17943f" stopOpacity="0.74" />
+          <stop offset="100%" stopColor="#093818" stopOpacity="0.9" />
+        </linearGradient>
+      </defs>
+
+      {/* Simmering toxic venom pool along bottom edge */}
+      <path
+        className="venom-pool"
+        d="M-6 366 L306 366 L306 328 C282 320 264 336 240 326 C216 316 198 334 172 324 C146 314 128 334 102 325 C76 316 56 334 30 324 C12 318 -6 330 -6 330 Z"
+        fill={`url(#${poolGrad})`}
+      />
+
+      {/* Rising toxic bubbles with glossy specular crescent */}
+      {bubbles.map((b, i) => (
+        <g
+          key={i}
+          className="venom-bubble"
+          style={
+            {
+              '--b-delay': b.delay,
+              '--b-dur': b.dur,
+              '--b-drift': b.drift,
+            } as CSSProperties
+          }
+        >
+          <circle
+            cx={b.cx}
+            cy={b.cy}
+            r={b.r}
+            fill={`url(#${bubbleGrad})`}
+            stroke="#9dff6e"
+            strokeOpacity="0.75"
+            strokeWidth="1.1"
+          />
+          <ellipse
+            cx={b.cx - b.r * 0.3}
+            cy={b.cy - b.r * 0.32}
+            rx={b.r * 0.32}
+            ry={b.r * 0.18}
+            transform={`rotate(-32 ${b.cx - b.r * 0.3} ${b.cy - b.r * 0.32})`}
+            fill="#f4ffd8"
+            fillOpacity="0.88"
+          />
+        </g>
+      ))}
     </svg>
   );
 }

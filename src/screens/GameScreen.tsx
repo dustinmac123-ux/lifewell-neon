@@ -44,6 +44,12 @@ export function GameScreen({
   const [step, setStep] = useState<1 | 5>(1);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [counterTarget, setCounterTarget] = useState<Target | null>(null);
+  const [flipOverrides, setFlipOverrides] = useState<Record<string, boolean>>({});
+
+  // Reset per-card manual flip overrides whenever the game or tabletop preference changes.
+  useEffect(() => {
+    setFlipOverrides({});
+  }, [game.id, prefs.tabletopFlip]);
 
   const units = useMemo(() => getUnitViews(game), [game]);
   const outcome = useMemo(() => getAutomaticOutcome(game), [game]);
@@ -74,11 +80,30 @@ export function GameScreen({
   }, [sheet, canUndo, onUndo]);
 
   const duel = game.teamMode || units.length === 2;
-  const boardClass = duel ? 'board board--duel' : 'board board--pod';
+  const boardClass = duel
+    ? `board board--duel${prefs.tabletopFlip ? ' is-tabletop' : ''}`
+    : 'board board--pod';
   const closeSheet = () => setSheet(null);
   const openCounters = (target: Target) => {
     setCounterTarget(target);
     setSheet('counters');
+  };
+
+  const defaultFlipped = (index: number): boolean => {
+    if (!prefs.tabletopFlip) return false;
+    if (duel) return index === 1; // Player 2 / Team 2 faces across the table
+    if (units.length === 6) return index < 3; // Top half of 6-player pod
+    return index < 2; // Top row of 3, 4, or 5-player pod
+  };
+
+  const isUnitFlipped = (key: string, index: number): boolean =>
+    key in flipOverrides ? flipOverrides[key] : defaultFlipped(index);
+
+  const toggleUnitFlip = (key: string, index: number) => {
+    setFlipOverrides((prev) => ({
+      ...prev,
+      [key]: !(key in prev ? prev[key] : defaultFlipped(index)),
+    }));
   };
 
   return (
@@ -165,6 +190,9 @@ export function GameScreen({
             game={game}
             step={step}
             isTop={duel && index === 0}
+            isDuelOpponent={duel && index === 1}
+            flipped={isUnitFlipped(unit.key, index)}
+            onToggleFlip={() => toggleUnitFlip(unit.key, index)}
             onAction={onAction}
             onOpenCounters={() => openCounters({ kind: unit.kind, index: unit.index })}
           />
