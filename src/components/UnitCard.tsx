@@ -8,6 +8,7 @@ import {
   Minus,
   Plus,
   PoisonBubbles,
+  PoisonGlitch,
   Radiation,
   RotateFlip,
   Skull,
@@ -55,7 +56,11 @@ export function UnitCard({
     intensity: 'normal' | 'heavy';
     key: number;
   } | null>(null);
-  const [poisonFx, setPoisonFx] = useState<{ heavy: boolean; key: number } | null>(null);
+  const [poisonFx, setPoisonFx] = useState<{
+    kind: 'add' | 'remove';
+    heavy: boolean;
+    key: number;
+  } | null>(null);
   const pendingDeltaRef = useRef(0);
   const pendingPoisonRef = useRef(0);
   const settleTimerRef = useRef<number | undefined>(undefined);
@@ -139,7 +144,7 @@ export function UnitCard({
     }, 650);
   }, [unit.life, game.id]);
 
-  // Trigger bubbling green venom effect after a brief 450ms settle pause when poison increases.
+  // Trigger Phyrexian blight on poison add or glitch-purge on poison removal after a 450ms settle pause.
   useEffect(() => {
     const diff = unit.poison - prevPoisonRef.current;
     prevPoisonRef.current = unit.poison;
@@ -153,9 +158,14 @@ export function UnitCard({
       pendingPoisonRef.current = 0;
       if (netPoison > 0) {
         const heavy = netPoison >= 3 || unit.poison >= game.poisonLimit;
-        setPoisonFx({ heavy, key: Date.now() });
+        setPoisonFx({ kind: 'add', heavy, key: Date.now() });
         window.clearTimeout(poisonClearRef.current);
-        poisonClearRef.current = window.setTimeout(() => setPoisonFx(null), 1450);
+        poisonClearRef.current = window.setTimeout(() => setPoisonFx(null), 1460);
+      } else if (netPoison < 0) {
+        const heavy = Math.abs(netPoison) >= 3 || unit.poison === 0;
+        setPoisonFx({ kind: 'remove', heavy, key: Date.now() });
+        window.clearTimeout(poisonClearRef.current);
+        poisonClearRef.current = window.setTimeout(() => setPoisonFx(null), 820);
       }
     }, 450);
   }, [unit.poison, game.poisonLimit]);
@@ -228,7 +238,7 @@ export function UnitCard({
 
   return (
     <section
-      className={`unit-card${isTop ? ' is-top' : ''}${isDuelOpponent ? ' is-duel-opponent' : ''}${flipped ? ' is-flipped' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}${poisonFx ? ' is-fx-poison' : ''}`}
+      className={`unit-card${isTop ? ' is-top' : ''}${isDuelOpponent ? ' is-duel-opponent' : ''}${flipped ? ' is-flipped' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}${poisonFx ? (poisonFx.kind === 'add' ? ' is-fx-poison' : ' is-fx-poison-clear') : ''}`}
       style={style}
       aria-label={`${unit.displayName}: ${unit.life} life${unit.out ? `, would lose (${reasonText})` : ''}`}
     >
@@ -256,10 +266,14 @@ export function UnitCard({
       {poisonFx && (
         <div
           key={poisonFx.key}
-          className={`unit-fx unit-fx--poison${poisonFx.heavy ? ' unit-fx--heavy' : ''}`}
+          className={`unit-fx ${poisonFx.kind === 'add' ? 'unit-fx--poison' : 'unit-fx--poison-clear'}${poisonFx.heavy ? ' unit-fx--heavy' : ''}`}
           aria-hidden="true"
         >
-          <PoisonBubbles heavy={poisonFx.heavy} />
+          {poisonFx.kind === 'add' ? (
+            <PoisonBubbles heavy={poisonFx.heavy} />
+          ) : (
+            <PoisonGlitch heavy={poisonFx.heavy} />
+          )}
         </div>
       )}
 

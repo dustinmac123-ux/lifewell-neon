@@ -303,30 +303,96 @@ export function JewelGem({
   );
 }
 
-/** Bubbling toxic venom overlay rising from the bottom of the card on poison gain */
+/** Grimdark glitch-purge overlay when poison counters are removed */
+export function PoisonGlitch({ heavy }: { heavy: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 300 360"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+      className={`poison-glitch-svg${heavy ? ' is-heavy' : ''}`}
+    >
+      {/* Horizontal displaced glitch tear slices */}
+      <g className="glitch-slice glitch-slice--a">
+        <rect x="0" y="34" width="300" height="7" fill="#70d8ff" fillOpacity="0.28" />
+        <rect x="18" y="41" width="240" height="3" fill="#05080c" fillOpacity="0.85" />
+        <rect x="0" y="146" width="300" height="11" fill="#8bb862" fillOpacity="0.24" />
+        <rect x="0" y="157" width="300" height="4" fill="#040709" fillOpacity="0.8" />
+        <rect x="0" y="274" width="300" height="8" fill="#70d8ff" fillOpacity="0.26" />
+      </g>
+
+      <g className="glitch-slice glitch-slice--b">
+        <rect x="0" y="78" width="300" height="5" fill="#9bc96e" fillOpacity="0.26" />
+        <rect x="0" y="196" width="300" height="14" fill="#04080a" fillOpacity="0.72" />
+        <rect x="0" y="201" width="300" height="3" fill="#8ce8ff" fillOpacity="0.45" />
+        <rect x="0" y="312" width="300" height="9" fill="#8bb862" fillOpacity="0.25" />
+      </g>
+
+      {/* Fragmented static artifact blocks */}
+      <g className="glitch-blocks">
+        <rect x="14" y="62" width="64" height="4" fill="#9aeaff" fillOpacity="0.42" />
+        <rect x="208" y="112" width="76" height="5" fill="#a2cf72" fillOpacity="0.38" />
+        <rect x="36" y="238" width="88" height="4" fill="#9aeaff" fillOpacity="0.38" />
+        <rect x="172" y="294" width="96" height="5" fill="#04070a" fillOpacity="0.82" />
+        <rect x="176" y="295" width="72" height="2" fill="#8ce8ff" fillOpacity="0.52" />
+        {heavy && (
+          <>
+            <rect x="0" y="118" width="300" height="6" fill="#04080c" fillOpacity="0.76" />
+            <rect x="88" y="176" width="124" height="4" fill="#b4f0ff" fillOpacity="0.45" />
+            <rect x="24" y="330" width="110" height="5" fill="#9bc96e" fillOpacity="0.4" />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
+/** Grimdark Phyrexian blight & dark oil-miasma overlay on poison gain */
 export function PoisonBubbles({ heavy }: { heavy: boolean }) {
   const uid = useId();
-  const bubbleGrad = `venom-b-${uid}`;
-  const poolGrad = `venom-p-${uid}`;
+  const mistId = `blight-mist-${uid}`;
+  const ichorId = `blight-ichor-${uid}`;
+  const sporeId = `blight-spore-${uid}`;
 
-  const bubbles = [
-    { cx: 34, cy: 332, r: 10, delay: '0ms', dur: '1.25s', drift: '-6px' },
-    { cx: 74, cy: 344, r: 6.5, delay: '90ms', dur: '1.15s', drift: '8px' },
-    { cx: 112, cy: 336, r: 13, delay: '40ms', dur: '1.32s', drift: '-8px' },
-    { cx: 152, cy: 348, r: 8, delay: '140ms', dur: '1.2s', drift: '6px' },
-    { cx: 194, cy: 334, r: 11.5, delay: '60ms', dur: '1.28s', drift: '-7px' },
-    { cx: 236, cy: 342, r: 7.5, delay: '110ms', dur: '1.18s', drift: '9px' },
-    { cx: 268, cy: 330, r: 9.5, delay: '30ms', dur: '1.24s', drift: '-5px' },
-    { cx: 52, cy: 354, r: 5, delay: '220ms', dur: '1.1s', drift: '5px' },
-    { cx: 132, cy: 356, r: 6, delay: '260ms', dur: '1.15s', drift: '-6px' },
-    { cx: 214, cy: 352, r: 5.5, delay: '200ms', dur: '1.12s', drift: '7px' },
+  // Delicate eerie rising spores & tiny dark-rimmed fume vesicles (not cartoon bubbles)
+  const spores = [
+    { cx: 28, cy: 336, r: 2.2, delay: '0ms', dur: '1.35s', drift: '-8px' },
+    { cx: 64, cy: 348, r: 1.5, delay: '110ms', dur: '1.25s', drift: '6px' },
+    { cx: 102, cy: 338, r: 3.1, delay: '60ms', dur: '1.4s', drift: '-10px' },
+    { cx: 146, cy: 350, r: 1.8, delay: '160ms', dur: '1.3s', drift: '7px' },
+    { cx: 188, cy: 334, r: 2.6, delay: '40ms', dur: '1.38s', drift: '-7px' },
+    { cx: 230, cy: 346, r: 1.6, delay: '130ms', dur: '1.28s', drift: '9px' },
+    { cx: 268, cy: 336, r: 2.4, delay: '80ms', dur: '1.34s', drift: '-6px' },
+    { cx: 48, cy: 318, r: 1.3, delay: '220ms', dur: '1.2s', drift: '5px' },
+    { cx: 126, cy: 324, r: 2.0, delay: '190ms', dur: '1.3s', drift: '-5px' },
+    { cx: 212, cy: 320, r: 1.4, delay: '250ms', dur: '1.22s', drift: '6px' },
     ...(heavy
       ? [
-          { cx: 22, cy: 346, r: 8.5, delay: '160ms', dur: '1.22s', drift: '6px' },
-          { cx: 92, cy: 326, r: 14, delay: '120ms', dur: '1.34s', drift: '-9px' },
-          { cx: 174, cy: 324, r: 12.5, delay: '180ms', dur: '1.3s', drift: '8px' },
-          { cx: 252, cy: 322, r: 11, delay: '150ms', dur: '1.26s', drift: '-8px' },
-          { cx: 282, cy: 348, r: 7, delay: '240ms', dur: '1.16s', drift: '-5px' },
+          { cx: 18, cy: 310, r: 2.5, delay: '120ms', dur: '1.36s', drift: '7px' },
+          { cx: 86, cy: 316, r: 3.4, delay: '90ms', dur: '1.42s', drift: '-11px' },
+          { cx: 168, cy: 314, r: 2.9, delay: '150ms', dur: '1.38s', drift: '9px' },
+          { cx: 252, cy: 312, r: 2.8, delay: '100ms', dur: '1.35s', drift: '-8px' },
+          { cx: 282, cy: 332, r: 1.9, delay: '210ms', dur: '1.26s', drift: '-6px' },
+        ]
+      : []),
+  ];
+
+  // Creeping Phyrexian glistening-oil tendrils spreading up from the lower corners & edges
+  const tendrils = [
+    'M-4 360 C18 338 14 316 26 296 C34 282 24 270 30 256',
+    'M18 334 C34 328 42 316 54 312',
+    'M78 360 C84 340 76 326 88 310 C94 302 90 292 96 284',
+    'M154 360 C148 342 160 326 152 308',
+    'M224 360 C216 340 228 324 218 304 C214 296 220 288 216 280',
+    'M304 360 C282 336 286 314 274 292 C266 278 276 266 270 252',
+    'M282 332 C266 326 258 314 246 310',
+    ...(heavy
+      ? [
+          'M0 248 C14 240 22 228 18 214',
+          'M300 242 C286 234 278 222 282 208',
+          'M26 296 C42 290 48 276 62 272',
+          'M274 292 C258 286 252 272 238 268',
         ]
       : []),
   ];
@@ -340,56 +406,75 @@ export function PoisonBubbles({ heavy }: { heavy: boolean }) {
       className={`poison-bubbles-svg${heavy ? ' is-heavy' : ''}`}
     >
       <defs>
-        <radialGradient id={bubbleGrad} cx="35%" cy="32%" r="68%">
-          <stop offset="0%" stopColor="#d8ff9e" stopOpacity="0.95" />
-          <stop offset="38%" stopColor="#58f079" stopOpacity="0.72" />
-          <stop offset="78%" stopColor="#148c3b" stopOpacity="0.62" />
-          <stop offset="100%" stopColor="#08421b" stopOpacity="0.85" />
-        </radialGradient>
-        <linearGradient id={poolGrad} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#54f574" stopOpacity="0.52" />
-          <stop offset="55%" stopColor="#17943f" stopOpacity="0.74" />
-          <stop offset="100%" stopColor="#093818" stopOpacity="0.9" />
+        <linearGradient id={mistId} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#060f08" stopOpacity="0.94" />
+          <stop offset="42%" stopColor="#17381f" stopOpacity="0.62" />
+          <stop offset="76%" stopColor="#466e34" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#466e34" stopOpacity="0" />
         </linearGradient>
+        <linearGradient id={ichorId} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#040a05" stopOpacity="0.96" />
+          <stop offset="55%" stopColor="#264d2a" stopOpacity="0.86" />
+          <stop offset="100%" stopColor="#6f9646" stopOpacity="0.58" />
+        </linearGradient>
+        <radialGradient id={sporeId} cx="35%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#b5cf78" stopOpacity="0.82" />
+          <stop offset="55%" stopColor="#3c6b36" stopOpacity="0.68" />
+          <stop offset="100%" stopColor="#08140b" stopOpacity="0.9" />
+        </radialGradient>
       </defs>
 
-      {/* Simmering toxic venom pool along bottom edge */}
+      {/* Creeping toxic miasma cloud rising from below */}
       <path
         className="venom-pool"
-        d="M-6 366 L306 366 L306 328 C282 320 264 336 240 326 C216 316 198 334 172 324 C146 314 128 334 102 325 C76 316 56 334 30 324 C12 318 -6 330 -6 330 Z"
-        fill={`url(#${poolGrad})`}
+        d="M-8 368 L308 368 L308 262 C276 278 256 248 224 268 C192 288 176 254 146 272 C116 290 96 256 66 274 C36 292 16 260 -8 274 Z"
+        fill={`url(#${mistId})`}
       />
 
-      {/* Rising toxic bubbles with glossy specular crescent */}
-      {bubbles.map((b, i) => (
+      {/* Dark glistening Phyrexian ichor veins creeping inward */}
+      <g className="blight-tendrils">
+        {tendrils.map((d, i) => (
+          <path
+            key={`t-${i}`}
+            d={d}
+            stroke={`url(#${ichorId})`}
+            strokeWidth={heavy ? 2.2 : 1.7}
+            strokeLinecap="round"
+          />
+        ))}
+        {tendrils.map((d, i) => (
+          <path
+            key={`tc-${i}`}
+            d={d}
+            stroke="#030704"
+            strokeWidth="0.9"
+            strokeLinecap="round"
+            opacity="0.85"
+          />
+        ))}
+      </g>
+
+      {/* Subtle eerie toxic spores & simmering dark-rimmed vesicles */}
+      {spores.map((s, i) => (
         <g
           key={i}
           className="venom-bubble"
           style={
             {
-              '--b-delay': b.delay,
-              '--b-dur': b.dur,
-              '--b-drift': b.drift,
+              '--b-delay': s.delay,
+              '--b-dur': s.dur,
+              '--b-drift': s.drift,
             } as CSSProperties
           }
         >
           <circle
-            cx={b.cx}
-            cy={b.cy}
-            r={b.r}
-            fill={`url(#${bubbleGrad})`}
-            stroke="#9dff6e"
-            strokeOpacity="0.75"
-            strokeWidth="1.1"
-          />
-          <ellipse
-            cx={b.cx - b.r * 0.3}
-            cy={b.cy - b.r * 0.32}
-            rx={b.r * 0.32}
-            ry={b.r * 0.18}
-            transform={`rotate(-32 ${b.cx - b.r * 0.3} ${b.cy - b.r * 0.32})`}
-            fill="#f4ffd8"
-            fillOpacity="0.88"
+            cx={s.cx}
+            cy={s.cy}
+            r={s.r}
+            fill={`url(#${sporeId})`}
+            stroke="#7fa34e"
+            strokeOpacity="0.5"
+            strokeWidth="0.7"
           />
         </g>
       ))}
@@ -397,7 +482,7 @@ export function PoisonBubbles({ heavy }: { heavy: boolean }) {
   );
 }
 
-/** Whole-border fractured crack & bleeding overlay on life loss */
+/** Grimdark hairline obsidian fractures & dark arterial blood seepage on life loss */
 export function BloodSplatter({
   heavy,
   variant = 0,
@@ -406,61 +491,66 @@ export function BloodSplatter({
   variant?: number;
 }) {
   const uid = useId();
-  const rimId = `blood-rim-${uid}`;
-  const dripId = `blood-drip-${uid}`;
+  const stainId = `blood-stain-${uid}`;
+  const seepId = `blood-seep-${uid}`;
   const flipX = variant % 2 === 1 ? -1 : 1;
 
-  // Jagged branching fracture paths ringing all 4 edges (top, right, bottom, left)
-  const primaryCracks = [
-    // Top edge fissures
-    'M28 0 L34 15 L25 27 L31 40',
-    'M34 15 L47 21 L54 14',
-    'M96 0 L91 14 L103 24 L97 35',
-    'M91 14 L79 20',
-    'M162 0 L169 16 L157 28 L164 42',
-    'M169 16 L184 22',
-    'M236 0 L229 14 L240 26 L232 39',
-    'M229 14 L216 19',
-    // Right edge fissures
-    'M300 44 L283 51 L272 44 L258 53',
-    'M283 51 L276 66',
-    'M300 124 L284 118 L273 130 L259 124',
-    'M284 118 L279 104',
-    'M300 206 L282 213 L271 203 L257 212',
-    'M300 284 L285 278 L274 290 L262 283',
-    // Bottom edge fissures
-    'M258 360 L251 344 L261 331 L252 318',
-    'M251 344 L236 339',
-    'M194 360 L201 345 L189 333 L196 320',
-    'M118 360 L111 343 L123 331 L115 317',
-    'M111 343 L97 338',
-    'M48 360 L55 346 L44 333 L51 321',
-    // Left edge fissures
-    'M0 56 L17 62 L27 52 L40 60',
-    'M17 62 L24 77',
-    'M0 142 L16 136 L28 148 L41 142',
-    'M0 226 L18 232 L29 221 L42 229',
-    'M18 232 L25 247',
-    'M0 302 L15 296 L27 308 L38 301',
+  // Sharp, needle-fine jagged gothic fractures ringing all 4 edges
+  const mainCracks = [
+    // Top edge fractures
+    'M22 0 L27 14 L19 25 L26 39 L22 49',
+    'M94 0 L88 12 L98 22 L91 34',
+    'M166 0 L172 15 L161 28 L168 43 L163 54',
+    'M242 0 L235 13 L245 24 L238 38',
+    // Right edge fractures
+    'M300 42 L284 48 L274 41 L260 50 L251 47',
+    'M300 128 L285 122 L274 133 L261 127',
+    'M300 214 L283 220 L273 211 L258 219',
+    'M300 294 L286 289 L275 299 L264 294',
+    // Bottom edge fractures
+    'M260 360 L254 345 L263 333 L255 320',
+    'M186 360 L193 346 L182 335 L189 322',
+    'M112 360 L106 344 L117 332 L109 318',
+    'M42 360 L48 347 L38 336 L44 324',
+    // Left edge fractures
+    'M0 54 L16 60 L26 51 L39 59 L48 56',
+    'M0 144 L15 138 L26 149 L38 143',
+    'M0 232 L17 238 L27 228 L40 236',
+    'M0 306 L14 301 L25 311 L36 306',
   ];
 
-  // Deeper inward spiderweb splits for heavy 5+ damage hits
-  const heavyCracks = [
-    'M31 40 L44 56 L38 72',
-    'M164 42 L152 60 L161 74',
-    'M258 53 L242 64 L235 80',
-    'M259 124 L240 135 L231 128',
-    'M252 318 L238 300 L246 286',
-    'M115 317 L127 299 L118 286',
-    'M40 60 L56 71 L63 86',
-    'M41 142 L58 152 L67 144',
-    'M0 0 L22 20 L16 38',
-    'M300 0 L278 22 L286 38',
-    'M300 360 L277 338 L285 320',
-    'M0 360 L23 338 L15 320',
+  // Hairline capillary splinters branching off main cracks
+  const hairlineSplinters = [
+    'M27 14 L40 19 L46 14',
+    'M19 25 L10 30',
+    'M88 12 L76 17',
+    'M172 15 L186 20 L192 15',
+    'M161 28 L149 33',
+    'M235 13 L222 18',
+    'M284 48 L278 62',
+    'M285 122 L280 109',
+    'M283 220 L277 234',
+    'M254 345 L240 340',
+    'M106 344 L93 339',
+    'M16 60 L22 74',
+    'M17 238 L23 252',
+    ...(heavy
+      ? [
+          'M26 39 L40 53 L36 69 L45 80',
+          'M168 43 L156 59 L164 74',
+          'M260 50 L244 62 L238 77',
+          'M261 127 L243 138 L234 132',
+          'M255 320 L242 303 L249 289',
+          'M109 318 L121 301 L113 287',
+          'M39 59 L54 70 L60 85',
+          'M38 143 L54 153 L64 146',
+          'M0 0 L20 19 L14 35',
+          'M300 0 L280 20 L287 36',
+          'M300 360 L279 340 L286 324',
+          'M0 360 L21 340 L14 324',
+        ]
+      : []),
   ];
-
-  const allCracks = heavy ? [...primaryCracks, ...heavyCracks] : primaryCracks;
 
   return (
     <svg
@@ -472,105 +562,84 @@ export function BloodSplatter({
       style={{ transform: `scaleX(${flipX})` }}
     >
       <defs>
-        <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#d91024" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#8f0414" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#52000a" stopOpacity="0.95" />
-        </linearGradient>
-        <linearGradient id={dripId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#cc0c20" stopOpacity="0.96" />
-          <stop offset="70%" stopColor="#850210" stopOpacity="0.94" />
-          <stop offset="100%" stopColor="#4a0008" stopOpacity="0.86" />
+        <radialGradient id={stainId} cx="50%" cy="50%" r="65%">
+          <stop offset="52%" stopColor="#3a0308" stopOpacity="0" />
+          <stop offset="82%" stopColor="#4f040b" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#1f0004" stopOpacity="0.92" />
+        </radialGradient>
+        <linearGradient id={seepId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#6b0710" stopOpacity="0.88" />
+          <stop offset="65%" stopColor="#3b0207" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#1c0003" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Whole-perimeter organic bleeding border rim (top, right, bottom, left) */}
-      <g className="bleed-rim">
-        {/* Top bleeding edge */}
-        <path
-          d="M-4 -4 L304 -4 L304 16 C284 22 272 10 250 18 C230 25 224 10 202 15 C180 20 174 30 160 22 C145 14 134 22 114 16 C96 10 88 26 70 18 C52 10 42 26 24 18 C10 12 -4 20 -4 20 Z"
-          fill={`url(#${rimId})`}
-        />
-        {/* Bottom bleeding edge */}
-        <path
-          d="M-4 364 L304 364 L304 344 C286 338 274 352 254 342 C236 334 222 350 200 344 C182 338 170 350 150 344 C132 338 122 352 102 342 C82 334 68 350 48 344 C30 338 16 350 -4 342 Z"
-          fill={`url(#${rimId})`}
-        />
-        {/* Left bleeding edge */}
-        <path
-          d="M-4 -4 L14 -4 C20 20 8 44 18 68 C26 88 10 112 16 140 C22 168 8 194 18 226 C26 250 10 278 16 306 C20 326 10 346 14 364 L-4 364 Z"
-          fill={`url(#${rimId})`}
-        />
-        {/* Right bleeding edge */}
-        <path
-          d="M304 -4 L286 -4 C280 22 292 48 282 74 C274 96 290 120 284 148 C278 176 292 204 282 234 C274 260 290 286 284 314 C280 334 290 348 286 364 L304 364 Z"
-          fill={`url(#${rimId})`}
-        />
-      </g>
+      {/* Subtle dark arterial seepage staining the fractured perimeter */}
+      <rect x="0" y="0" width="300" height="360" fill={`url(#${stainId})`} className="bleed-rim" />
 
-      {/* Running blood rivulets & drips oozing from cracks all along the border */}
+      {/* Thin, understated dark-blood weeping streaks from key top & side cracks */}
       <g className="splatter-drips">
-        {/* Top border drips running down */}
-        <path d="M31 12 C34 32 35 54 31 66 C30 71 24 71 24 65 C23 50 28 30 31 12 Z" fill={`url(#${dripId})`} />
-        <path d="M96 10 C99 28 100 44 96 54 C95 58 90 58 90 53 C90 42 93 26 96 10 Z" fill={`url(#${dripId})`} opacity="0.92" />
-        <path d="M164 14 C168 38 169 64 165 80 C163 86 156 86 156 79 C155 62 160 36 164 14 Z" fill={`url(#${dripId})`} />
-        <path d="M234 11 C237 30 238 48 234 60 C233 64 227 64 227 59 C227 46 231 28 234 11 Z" fill={`url(#${dripId})`} opacity="0.92" />
-        <path d="M274 10 C277 24 278 38 275 48 C274 52 269 52 269 47 C269 36 271 22 274 10 Z" fill={`url(#${dripId})`} opacity="0.86" />
-
-        {/* Side border oozing drips */}
-        <path d="M14 60 C18 78 19 96 16 108 C15 112 10 112 10 107 C9 94 11 76 14 60 Z" fill={`url(#${dripId})`} opacity="0.9" />
-        <path d="M16 226 C20 244 21 262 18 274 C17 278 12 278 12 273 C11 260 13 242 16 226 Z" fill={`url(#${dripId})`} opacity="0.88" />
-        <path d="M286 52 C290 70 291 90 288 102 C287 106 282 106 282 101 C281 88 283 68 286 52 Z" fill={`url(#${dripId})`} opacity="0.9" />
-        <path d="M284 208 C288 226 289 246 286 258 C285 262 280 262 280 257 C279 244 281 224 284 208 Z" fill={`url(#${dripId})`} opacity="0.88" />
-
-        {/* Blood splatter flecks near perimeter fissures */}
-        <circle cx="58" cy="34" r="3.2" fill="#c90f22" opacity="0.88" />
-        <circle cx="128" cy="28" r="2.5" fill="#d91426" opacity="0.82" />
-        <circle cx="204" cy="30" r="3" fill="#b80a1c" opacity="0.86" />
-        <circle cx="268" cy="144" r="3" fill="#c20b1d" opacity="0.84" />
-        <circle cx="32" cy="162" r="2.8" fill="#c20b1d" opacity="0.84" />
-        <circle cx="82" cy="332" r="3.2" fill="#b80a1c" opacity="0.85" />
-        <circle cx="222" cy="328" r="3" fill="#c90f22" opacity="0.85" />
-
+        <path d="M26 12 C27 32 25 56 26 78" stroke={`url(#${seepId})`} strokeWidth="2.1" strokeLinecap="round" />
+        <path d="M167 14 C169 38 166 64 168 92" stroke={`url(#${seepId})`} strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M239 12 C238 30 240 50 238 68" stroke={`url(#${seepId})`} strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M16 58 C17 78 15 98 16 116" stroke={`url(#${seepId})`} strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+        <path d="M284 48 C285 68 283 90 284 110" stroke={`url(#${seepId})`} strokeWidth="1.7" strokeLinecap="round" opacity="0.85" />
         {heavy && (
           <>
-            <path d="M62 12 C66 36 67 60 63 74 C61 80 55 80 55 73 C54 58 58 34 62 12 Z" fill={`url(#${dripId})`} />
-            <path d="M198 10 C202 34 203 58 199 72 C197 78 191 78 191 71 C190 56 194 32 198 10 Z" fill={`url(#${dripId})`} />
-            <path d="M15 138 C20 162 21 184 18 198 C16 203 10 203 10 197 C9 182 12 160 15 138 Z" fill={`url(#${dripId})`} />
-            <path d="M285 122 C290 146 291 170 288 184 C286 189 280 189 280 183 C279 168 282 144 285 122 Z" fill={`url(#${dripId})`} />
-            <circle cx="48" cy="86" r="3.8" fill="#d91224" opacity="0.88" />
-            <circle cx="246" cy="82" r="3.6" fill="#d91224" opacity="0.88" />
-            <circle cx="146" cy="326" r="3.6" fill="#c40c1e" opacity="0.86" />
-            <circle cx="252" cy="296" r="3.4" fill="#c40c1e" opacity="0.86" />
+            <path d="M92 10 C94 34 91 58 93 80" stroke={`url(#${seepId})`} strokeWidth="2" strokeLinecap="round" />
+            <path d="M17 236 C18 258 16 280 17 298" stroke={`url(#${seepId})`} strokeWidth="1.7" strokeLinecap="round" />
+            <path d="M283 218 C284 240 282 262 283 282" stroke={`url(#${seepId})`} strokeWidth="1.8" strokeLinecap="round" />
           </>
         )}
       </g>
 
-      {/* Glowing crimson blood seeping through the fracture cracks */}
+      {/* Deep smoldering oxblood bleed inside the crack seams */}
       <g className="crack-glow">
-        {allCracks.map((d, i) => (
+        {mainCracks.map((d, i) => (
           <path
-            key={`g-${i}`}
+            key={`mg-${i}`}
             d={d}
-            stroke="#ff1f34"
-            strokeWidth={heavy ? 4.2 : 3.4}
+            stroke="#9e111e"
+            strokeWidth={heavy ? 3.2 : 2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity="0.72"
+            opacity="0.78"
+          />
+        ))}
+        {hairlineSplinters.map((d, i) => (
+          <path
+            key={`sg-${i}`}
+            d={d}
+            stroke="#820b16"
+            strokeWidth={heavy ? 2.1 : 1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.62"
           />
         ))}
       </g>
 
-      {/* Razor-sharp fractured obsidian crack cores splitting the border */}
+      {/* Razor-sharp blackened obsidian fissure cores */}
       <g className="crack-lines">
-        {allCracks.map((d, i) => (
+        {mainCracks.map((d, i) => (
           <path
-            key={`c-${i}`}
+            key={`mc-${i}`}
             d={d}
-            stroke="#1a0004"
-            strokeWidth={heavy ? 2 : 1.6}
+            stroke="#0e0002"
+            strokeWidth={heavy ? 1.5 : 1.2}
             strokeLinecap="round"
             strokeLinejoin="round"
+          />
+        ))}
+        {hairlineSplinters.map((d, i) => (
+          <path
+            key={`sc-${i}`}
+            d={d}
+            stroke="#0e0002"
+            strokeWidth="0.85"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.9"
           />
         ))}
       </g>

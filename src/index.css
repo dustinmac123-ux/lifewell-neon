@@ -1600,12 +1600,12 @@ input:focus-visible {
   }
 }
 
-/* Damage red blood border + organic blood splatter overlay */
+/* Grimdark damage: blackened oxblood vignette, hairline obsidian cracks & dark seepage */
 .unit-card.is-fx-loss {
-  border-color: rgba(225, 22, 38, 0.96);
+  border-color: rgba(152, 20, 32, 0.92);
   box-shadow:
-    inset 0 0 40px rgba(165, 6, 20, 0.58),
-    0 0 26px rgba(205, 16, 32, 0.45);
+    inset 0 0 46px rgba(96, 4, 14, 0.72),
+    0 0 22px rgba(128, 10, 22, 0.36);
 }
 
 .unit-fx--loss {
@@ -1613,30 +1613,30 @@ input:focus-visible {
   background:
     radial-gradient(
       ellipse at 50% 48%,
-      transparent 40%,
-      rgba(148, 4, 18, 0.44) 78%,
-      rgba(96, 0, 10, 0.88) 100%
+      transparent 38%,
+      rgba(68, 4, 10, 0.52) 76%,
+      rgba(18, 0, 3, 0.94) 100%
     );
   box-shadow:
-    inset 0 0 0 2.5px rgba(235, 30, 46, 0.92),
-    inset 0 0 32px 10px rgba(185, 8, 24, 0.72),
-    inset 0 0 76px 18px rgba(105, 0, 14, 0.68);
-  animation: fx-blood-border 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    inset 0 0 0 2px rgba(154, 18, 30, 0.88),
+    inset 0 0 38px 10px rgba(92, 4, 14, 0.8),
+    inset 0 0 84px 20px rgba(24, 0, 4, 0.84);
+  animation: fx-blood-border 1.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .unit-fx--loss.unit-fx--heavy {
   background:
     radial-gradient(
       ellipse at 50% 48%,
-      transparent 28%,
-      rgba(168, 6, 20, 0.56) 72%,
-      rgba(108, 0, 12, 0.94) 100%
+      transparent 24%,
+      rgba(86, 4, 12, 0.66) 70%,
+      rgba(16, 0, 2, 0.98) 100%
     );
   box-shadow:
-    inset 0 0 0 3.5px rgba(248, 38, 54, 0.98),
-    inset 0 0 44px 16px rgba(202, 10, 26, 0.86),
-    inset 0 0 100px 26px rgba(110, 0, 14, 0.82);
-  animation: fx-blood-heavy 1.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    inset 0 0 0 2.5px rgba(178, 22, 34, 0.95),
+    inset 0 0 54px 16px rgba(114, 6, 16, 0.9),
+    inset 0 0 112px 28px rgba(20, 0, 3, 0.92);
+  animation: fx-blood-heavy 1.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .blood-splatter-svg {
@@ -1644,7 +1644,6 @@ input:focus-visible {
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 2px 6px rgba(55, 0, 6, 0.85));
   pointer-events: none;
 }
 
@@ -1654,31 +1653,31 @@ input:focus-visible {
 
 .blood-splatter-svg .crack-lines path,
 .blood-splatter-svg .crack-glow path {
-  stroke-dasharray: 90;
-  stroke-dashoffset: 90;
+  stroke-dasharray: 96;
+  stroke-dashoffset: 96;
   animation: crack-snap 1.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .blood-splatter-svg .crack-glow {
-  filter: blur(1.4px);
+  filter: blur(1.6px);
 }
 
 .blood-splatter-svg .splatter-drips {
-  animation: splatter-drip 1.32s ease-in forwards;
+  animation: splatter-drip 1.32s ease-out forwards;
 }
 
 @keyframes crack-snap {
   0% {
-    stroke-dashoffset: 90;
+    stroke-dashoffset: 96;
     opacity: 0;
   }
   12% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
-  64% {
+  66% {
     stroke-dashoffset: 0;
-    opacity: 0.94;
+    opacity: 0.92;
   }
   100% {
     stroke-dashoffset: 0;
@@ -1691,9 +1690,9 @@ input:focus-visible {
     opacity: 0;
   }
   16% {
-    opacity: 0.95;
+    opacity: 0.96;
   }
-  62% {
+  64% {
     opacity: 0.88;
   }
   100% {
@@ -1704,19 +1703,19 @@ input:focus-visible {
 @keyframes splatter-drip {
   0% {
     opacity: 0;
-    transform: translateY(-6px) scaleY(0.65);
+    transform: translateY(-4px) scaleY(0.45);
   }
-  18% {
-    opacity: 0.96;
-    transform: translateY(0) scaleY(1);
+  20% {
+    opacity: 0.92;
+    transform: translateY(0) scaleY(0.95);
   }
-  72% {
-    opacity: 0.9;
-    transform: translateY(10px) scaleY(1.18);
+  74% {
+    opacity: 0.82;
+    transform: translateY(7px) scaleY(1.12);
   }
   100% {
     opacity: 0;
-    transform: translateY(18px) scaleY(1.25);
+    transform: translateY(12px) scaleY(1.16);
   }
 }
 
@@ -1753,42 +1752,44 @@ input:focus-visible {
   }
 }
 
-/* Bubbling toxic green poison / venom effect */
+/* Grimdark poison: Phyrexian glistening oil, necrotic miasma & toxic spores */
 .unit-card.is-fx-poison {
-  border-color: rgba(112, 255, 134, 0.92);
+  border-color: rgba(108, 158, 72, 0.85);
   box-shadow:
-    inset 0 0 38px rgba(42, 214, 96, 0.42),
-    0 0 26px rgba(68, 240, 118, 0.4);
+    inset 0 0 44px rgba(18, 56, 28, 0.72),
+    0 0 22px rgba(74, 122, 52, 0.34);
 }
 
 .unit-fx--poison {
   overflow: hidden;
   background:
     radial-gradient(
-      ellipse 100% 58% at 50% 104%,
-      rgba(90, 255, 118, 0.44) 0%,
-      rgba(22, 168, 72, 0.34) 48%,
-      transparent 82%
+      ellipse 105% 62% at 50% 104%,
+      rgba(74, 118, 52, 0.44) 0%,
+      rgba(18, 48, 26, 0.56) 48%,
+      rgba(4, 10, 6, 0.28) 82%,
+      transparent 100%
     );
   box-shadow:
-    inset 0 0 0 2.5px rgba(108, 255, 132, 0.88),
-    inset 0 -24px 48px -4px rgba(34, 214, 92, 0.62),
-    inset 0 0 58px 8px rgba(18, 128, 52, 0.46);
-  animation: fx-venom-glow 1.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    inset 0 0 0 2px rgba(106, 154, 70, 0.76),
+    inset 0 -30px 56px -2px rgba(12, 38, 18, 0.86),
+    inset 0 0 72px 12px rgba(6, 16, 9, 0.72);
+  animation: fx-venom-glow 1.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .unit-fx--poison.unit-fx--heavy {
   background:
     radial-gradient(
-      ellipse 110% 68% at 50% 104%,
-      rgba(128, 255, 116, 0.58) 0%,
-      rgba(26, 190, 82, 0.44) 52%,
-      transparent 86%
+      ellipse 115% 74% at 50% 104%,
+      rgba(104, 148, 62, 0.56) 0%,
+      rgba(22, 58, 30, 0.68) 52%,
+      rgba(4, 10, 6, 0.45) 86%,
+      transparent 100%
     );
   box-shadow:
-    inset 0 0 0 3.5px rgba(142, 255, 128, 0.96),
-    inset 0 -32px 62px -4px rgba(44, 232, 102, 0.78),
-    inset 0 0 76px 14px rgba(18, 146, 58, 0.58);
+    inset 0 0 0 2.5px rgba(132, 178, 82, 0.88),
+    inset 0 -40px 70px -2px rgba(14, 48, 22, 0.94),
+    inset 0 0 92px 18px rgba(4, 12, 6, 0.85);
 }
 
 .poison-bubbles-svg {
@@ -1796,30 +1797,35 @@ input:focus-visible {
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 0 6px rgba(72, 245, 118, 0.55));
   pointer-events: none;
 }
 
 .poison-bubbles-svg .venom-pool {
   transform-origin: 50% 100%;
-  animation: venom-simmer 1.42s ease-in-out forwards;
+  animation: venom-simmer 1.44s ease-out forwards;
+}
+
+.poison-bubbles-svg .blight-tendrils path {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: tendril-creep 1.44s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 
 .poison-bubbles-svg .venom-bubble {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: venom-bubble-rise var(--b-dur, 1.25s) ease-out var(--b-delay, 0ms) forwards;
+  animation: venom-bubble-rise var(--b-dur, 1.35s) ease-out var(--b-delay, 0ms) forwards;
 }
 
 @keyframes fx-venom-glow {
   0% {
     opacity: 0;
   }
-  16% {
+  18% {
     opacity: 1;
   }
-  66% {
+  68% {
     opacity: 0.9;
   }
   100% {
@@ -1830,45 +1836,248 @@ input:focus-visible {
 @keyframes venom-simmer {
   0% {
     opacity: 0;
-    transform: translateY(18px) scaleY(0.7);
+    transform: translateY(22px) scaleY(0.75);
   }
-  18% {
+  24% {
     opacity: 0.96;
-    transform: translateY(0) scaleY(1.06);
-  }
-  46% {
-    transform: translateY(2px) scaleY(0.96);
+    transform: translateY(0) scaleY(1.04);
   }
   72% {
-    opacity: 0.86;
-    transform: translateY(-2px) scaleY(1.04);
+    opacity: 0.84;
+    transform: translateY(-6px) scaleY(1.08);
   }
   100% {
     opacity: 0;
-    transform: translateY(10px) scaleY(0.8);
+    transform: translateY(-10px) scaleY(1.1);
+  }
+}
+
+@keyframes tendril-creep {
+  0% {
+    stroke-dashoffset: 120;
+    opacity: 0;
+  }
+  28% {
+    stroke-dashoffset: 0;
+    opacity: 0.94;
+  }
+  74% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
   }
 }
 
 @keyframes venom-bubble-rise {
   0% {
     opacity: 0;
-    transform: translate(0, 14px) scale(0.45);
+    transform: translate(0, 10px) scale(0.5);
   }
-  18% {
-    opacity: 0.95;
-    transform: translate(calc(var(--b-drift, 6px) * 0.35), -26px) scale(1);
+  22% {
+    opacity: 0.88;
+    transform: translate(calc(var(--b-drift, 6px) * 0.4), -22px) scale(1);
   }
-  58% {
-    opacity: 0.9;
-    transform: translate(var(--b-drift, 6px), -118px) scale(1.16);
-  }
-  84% {
-    opacity: 0.65;
-    transform: translate(calc(var(--b-drift, 6px) * -0.4), -178px) scale(1.28);
+  66% {
+    opacity: 0.7;
+    transform: translate(var(--b-drift, 6px), -94px) scale(1.12);
   }
   100% {
     opacity: 0;
-    transform: translate(0, -214px) scale(1.48);
+    transform: translate(calc(var(--b-drift, 6px) * -0.3), -148px) scale(0.7);
+  }
+}
+
+/* Grimdark glitch-purge effect on poison removal */
+.unit-card.is-fx-poison-clear {
+  border-color: rgba(132, 224, 248, 0.82);
+  box-shadow:
+    -2px 0 14px rgba(104, 214, 255, 0.36),
+    2px 0 14px rgba(126, 178, 86, 0.34),
+    inset 0 0 28px rgba(104, 214, 255, 0.2);
+}
+
+.unit-card.is-fx-poison-clear .life-num {
+  animation: glitch-num 760ms steps(1, end) forwards;
+}
+
+.unit-fx--poison-clear {
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(120, 228, 255, 0.08) 0px,
+      rgba(120, 228, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  box-shadow:
+    inset 2px 0 0 rgba(112, 224, 255, 0.72),
+    inset -2px 0 0 rgba(136, 188, 88, 0.68),
+    inset 0 0 36px rgba(6, 14, 20, 0.68);
+  animation: fx-glitch-frame 780ms steps(1, end) forwards;
+}
+
+.poison-glitch-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.poison-glitch-svg .glitch-slice--a {
+  animation: glitch-tear-a 760ms steps(1, end) forwards;
+}
+
+.poison-glitch-svg .glitch-slice--b {
+  animation: glitch-tear-b 760ms steps(1, end) forwards;
+}
+
+.poison-glitch-svg .glitch-blocks {
+  animation: glitch-flicker 760ms steps(1, end) forwards;
+}
+
+@keyframes fx-glitch-frame {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+    transform: translate(-3px, 1px);
+  }
+  22% {
+    opacity: 0.72;
+    transform: translate(3px, -1px);
+  }
+  36% {
+    opacity: 1;
+    transform: translate(-2px, 0);
+  }
+  52% {
+    opacity: 0.45;
+    transform: translate(2px, 1px);
+  }
+  68% {
+    opacity: 0.85;
+    transform: translate(-1px, 0);
+  }
+  84% {
+    opacity: 0.3;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes glitch-tear-a {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  10% {
+    opacity: 1;
+    transform: translateX(-14px);
+  }
+  24% {
+    opacity: 0.85;
+    transform: translateX(10px);
+  }
+  40% {
+    opacity: 0.25;
+    transform: translateX(-6px);
+  }
+  56% {
+    opacity: 0.9;
+    transform: translateX(12px);
+  }
+  74% {
+    opacity: 0.4;
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes glitch-tear-b {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  16% {
+    opacity: 0.95;
+    transform: translateX(16px);
+  }
+  32% {
+    opacity: 0.7;
+    transform: translateX(-12px);
+  }
+  48% {
+    opacity: 0.95;
+    transform: translateX(8px);
+  }
+  66% {
+    opacity: 0.35;
+    transform: translateX(-10px);
+  }
+  82% {
+    opacity: 0.55;
+    transform: translateX(4px);
+  }
+}
+
+@keyframes glitch-flicker {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  14%,
+  44%,
+  72% {
+    opacity: 1;
+  }
+  28%,
+  58%,
+  86% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes glitch-num {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    text-shadow:
+      0 0 24px color-mix(in srgb, var(--accent) 45%, transparent),
+      0 6px 24px rgba(0, 0, 0, 0.55);
+  }
+  12% {
+    transform: translate(-3px, 0);
+    text-shadow:
+      -3px 0 rgba(112, 224, 255, 0.85),
+      3px 0 rgba(132, 186, 86, 0.85);
+  }
+  26% {
+    transform: translate(3px, -1px);
+    text-shadow:
+      2px 0 rgba(112, 224, 255, 0.8),
+      -3px 0 rgba(132, 186, 86, 0.8);
+  }
+  42% {
+    transform: translate(-2px, 1px);
+    text-shadow:
+      -2px 0 rgba(112, 224, 255, 0.75),
+      2px 0 rgba(132, 186, 86, 0.75);
+  }
+  62% {
+    transform: translate(1px, 0);
+    text-shadow:
+      -1px 0 rgba(112, 224, 255, 0.5),
+      1px 0 rgba(132, 186, 86, 0.5);
   }
 }
 
