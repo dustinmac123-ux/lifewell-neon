@@ -13,7 +13,6 @@ import {
   RotateFlip,
   Skull,
   Sliders,
-  SmokeDetail,
   Sparkles,
   Swords,
   Zap,
@@ -26,6 +25,7 @@ type UnitCardProps = {
   isTop: boolean;
   isDuelOpponent?: boolean;
   flipped: boolean;
+  ambientSmoke?: boolean;
   onToggleFlip: () => void;
   onAction: (action: GameAction) => void;
   onOpenCounters: () => void;
@@ -44,6 +44,7 @@ export function UnitCard({
   isTop,
   isDuelOpponent = false,
   flipped,
+  ambientSmoke = true,
   onToggleFlip,
   onAction,
   onOpenCounters,
@@ -245,14 +246,13 @@ export function UnitCard({
       aria-label={`${unit.displayName}: ${unit.life} life${unit.out ? `, would lose (${reasonText})` : ''}`}
     >
       <div className="unit-sheen" aria-hidden="true" />
-      <div className="unit-smoke" aria-hidden="true">
-        <span className="smoke-wisp smoke-wisp--a" />
-        <span className="smoke-wisp smoke-wisp--b" />
-        <span className="smoke-wisp smoke-wisp--c" />
-        <SmokeDetail accent={color.accent} seed={unit.index + 1} />
-        <span className="smoke-eddy" />
-        <span className="smoke-shimmer" />
-      </div>
+      {ambientSmoke && (
+        <div className="unit-smoke" aria-hidden="true">
+          <span className="smoke-wisp smoke-wisp--a" />
+          <span className="smoke-wisp smoke-wisp--b" />
+          <span className="smoke-eddy" />
+        </div>
+      )}
       <div className="unit-filigree" aria-hidden="true">
         <span className="filigree-corner tl" />
         <span className="filigree-corner tr" />

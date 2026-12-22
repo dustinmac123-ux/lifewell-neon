@@ -303,27 +303,29 @@ export function JewelGem({
   );
 }
 
-/** Grimdark evaporating-mist overlay: full-card olive-to-silver vapor billowing upward & peeling away on poison removal */
+/** Grimdark evaporating-mist overlay: soft radial vapor clouds peeling upward & outward (GPU-safe, zero SVG filters) */
 export function PoisonEvaporate({ heavy }: { heavy: boolean }) {
   const uid = useId().replace(/:/g, '');
-  const mistFilterId = `evap-mist-${uid}`;
   const veilGradId = `evap-veil-${uid}`;
+  const olivePuffId = `evap-olive-${uid}`;
+  const jadePuffId = `evap-jade-${uid}`;
+  const silverPuffId = `evap-silver-${uid}`;
 
-  // Dense fractal-warped vapor clouds lifting off the card and dispersing upward & outward
+  // Soft layered vapor puffs lifting off the card and dispersing upward & outward
   const clouds = [
-    { cx: 52, cy: 292, rx: 62, ry: 46, dx: '-28px', dy: '-92px', delay: '0ms', fill: '#5d8a54' },
-    { cx: 248, cy: 296, rx: 60, ry: 44, dx: '28px', dy: '-96px', delay: '40ms', fill: '#65945e' },
-    { cx: 150, cy: 312, rx: 68, ry: 48, dx: '-6px', dy: '-104px', delay: '20ms', fill: '#7ca974' },
-    { cx: 46, cy: 172, rx: 56, ry: 42, dx: '-34px', dy: '-86px', delay: '70ms', fill: '#9bc4a4' },
-    { cx: 254, cy: 168, rx: 56, ry: 42, dx: '34px', dy: '-88px', delay: '90ms', fill: '#a4ccb0' },
-    { cx: 152, cy: 196, rx: 64, ry: 44, dx: '10px', dy: '-98px', delay: '50ms', fill: '#b9dec8' },
-    { cx: 96, cy: 86, rx: 54, ry: 38, dx: '-22px', dy: '-76px', delay: '110ms', fill: '#cbe8d8' },
-    { cx: 206, cy: 84, rx: 54, ry: 38, dx: '22px', dy: '-78px', delay: '120ms', fill: '#d6f0e2' },
+    { cx: 52, cy: 292, rx: 78, ry: 58, dx: '-28px', dy: '-92px', delay: '0ms', grad: olivePuffId },
+    { cx: 248, cy: 296, rx: 76, ry: 56, dx: '28px', dy: '-96px', delay: '40ms', grad: olivePuffId },
+    { cx: 150, cy: 312, rx: 84, ry: 60, dx: '-6px', dy: '-104px', delay: '20ms', grad: jadePuffId },
+    { cx: 46, cy: 172, rx: 72, ry: 54, dx: '-34px', dy: '-86px', delay: '70ms', grad: jadePuffId },
+    { cx: 254, cy: 168, rx: 72, ry: 54, dx: '34px', dy: '-88px', delay: '90ms', grad: jadePuffId },
+    { cx: 152, cy: 196, rx: 82, ry: 58, dx: '10px', dy: '-98px', delay: '50ms', grad: silverPuffId },
+    { cx: 96, cy: 86, rx: 68, ry: 48, dx: '-22px', dy: '-76px', delay: '110ms', grad: silverPuffId },
+    { cx: 206, cy: 84, rx: 68, ry: 48, dx: '22px', dy: '-78px', delay: '120ms', grad: silverPuffId },
     ...(heavy
       ? [
-          { cx: 18, cy: 236, rx: 52, ry: 46, dx: '-38px', dy: '-90px', delay: '30ms', fill: '#82b27c' },
-          { cx: 282, cy: 232, rx: 52, ry: 46, dx: '38px', dy: '-92px', delay: '60ms', fill: '#88b884' },
-          { cx: 150, cy: 118, rx: 62, ry: 40, dx: '-12px', dy: '-88px', delay: '100ms', fill: '#dff5ea' },
+          { cx: 18, cy: 236, rx: 68, ry: 60, dx: '-38px', dy: '-90px', delay: '30ms', grad: jadePuffId },
+          { cx: 282, cy: 232, rx: 68, ry: 60, dx: '38px', dy: '-92px', delay: '60ms', grad: jadePuffId },
+          { cx: 150, cy: 118, rx: 78, ry: 52, dx: '-12px', dy: '-88px', delay: '100ms', grad: silverPuffId },
         ]
       : []),
   ];
@@ -350,24 +352,21 @@ export function PoisonEvaporate({ heavy }: { heavy: boolean }) {
             <stop offset="68%" stopColor="#264b2c" stopOpacity={heavy ? 0.52 : 0.4} />
             <stop offset="100%" stopColor="#08140b" stopOpacity={heavy ? 0.78 : 0.64} />
           </radialGradient>
-          <filter id={mistFilterId} x="-22%" y="-22%" width="144%" height="144%" colorInterpolationFilters="sRGB">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.017 0.022"
-              numOctaves="3"
-              seed={heavy ? 31 : 17}
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="28"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="warped"
-            />
-            <feGaussianBlur in="warped" stdDeviation="7" />
-          </filter>
+          <radialGradient id={olivePuffId} cx="46%" cy="48%" r="54%">
+            <stop offset="0%" stopColor="#7ca974" stopOpacity={heavy ? 0.52 : 0.42} />
+            <stop offset="48%" stopColor="#5d8a54" stopOpacity={heavy ? 0.28 : 0.22} />
+            <stop offset="100%" stopColor="#5d8a54" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={jadePuffId} cx="52%" cy="46%" r="54%">
+            <stop offset="0%" stopColor="#b2dbc2" stopOpacity={heavy ? 0.5 : 0.4} />
+            <stop offset="48%" stopColor="#82b494" stopOpacity={heavy ? 0.26 : 0.2} />
+            <stop offset="100%" stopColor="#82b494" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={silverPuffId} cx="50%" cy="50%" r="54%">
+            <stop offset="0%" stopColor="#def5ea" stopOpacity={heavy ? 0.48 : 0.38} />
+            <stop offset="46%" stopColor="#b4dcc8" stopOpacity={heavy ? 0.24 : 0.18} />
+            <stop offset="100%" stopColor="#b4dcc8" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {/* Lingering olive perimeter shadow pulling back & dissolving as poison lifts */}
@@ -380,8 +379,8 @@ export function PoisonEvaporate({ heavy }: { heavy: boolean }) {
           fill={`url(#${veilGradId})`}
         />
 
-        {/* Dense fractal-warped mist clouds boiling off and fading into silver vapor */}
-        <g filter={`url(#${mistFilterId})`}>
+        {/* Soft multi-stop radial mist clouds boiling off and fading into silver vapor */}
+        <g>
           {clouds.map((c, i) => (
             <ellipse
               key={i}
@@ -389,8 +388,7 @@ export function PoisonEvaporate({ heavy }: { heavy: boolean }) {
               cy={c.cy}
               rx={c.rx}
               ry={c.ry}
-              fill={c.fill}
-              fillOpacity={heavy ? 0.58 : 0.48}
+              fill={`url(#${c.grad})`}
               className="evap-cloud"
               style={
                 {
@@ -407,26 +405,27 @@ export function PoisonEvaporate({ heavy }: { heavy: boolean }) {
   );
 }
 
-/** Grimdark corrosive haze overlay: dense fractal-warped venom clouds billowing in from the corners on poison gain */
+/** Grimdark corrosive haze overlay: soft layered venom clouds billowing in from the corners (GPU-safe, zero SVG filters) */
 export function PoisonHaze({ heavy }: { heavy: boolean }) {
   const uid = useId().replace(/:/g, '');
-  const cloudFilterId = `corrode-cloud-${uid}`;
   const stainGradId = `corrode-stain-${uid}`;
+  const deepVenomId = `corrode-deep-${uid}`;
+  const brightVenomId = `corrode-bright-${uid}`;
 
   // Corner-anchored toxic venom clusters billowing inward toward the center
   const clusters = [
-    { cx: 18, cy: 26, rx: 58, ry: 44, dx: '34px', dy: '38px', delay: '0ms', fill: '#355c28' },
-    { cx: 282, cy: 28, rx: 56, ry: 42, dx: '-34px', dy: '36px', delay: '50ms', fill: '#3e682c' },
-    { cx: 20, cy: 334, rx: 62, ry: 48, dx: '36px', dy: '-42px', delay: '30ms', fill: '#2c5022' },
-    { cx: 280, cy: 332, rx: 60, ry: 46, dx: '-36px', dy: '-40px', delay: '70ms', fill: '#3a622a' },
-    { cx: 148, cy: 14, rx: 52, ry: 30, dx: '8px', dy: '34px', delay: '110ms', fill: '#5b8238' },
-    { cx: 152, cy: 348, rx: 56, ry: 34, dx: '-8px', dy: '-38px', delay: '90ms', fill: '#557c34' },
+    { cx: 18, cy: 26, rx: 74, ry: 58, dx: '34px', dy: '38px', delay: '0ms', grad: deepVenomId },
+    { cx: 282, cy: 28, rx: 72, ry: 56, dx: '-34px', dy: '36px', delay: '50ms', grad: brightVenomId },
+    { cx: 20, cy: 334, rx: 78, ry: 62, dx: '36px', dy: '-42px', delay: '30ms', grad: deepVenomId },
+    { cx: 280, cy: 332, rx: 76, ry: 60, dx: '-36px', dy: '-40px', delay: '70ms', grad: deepVenomId },
+    { cx: 148, cy: 14, rx: 68, ry: 42, dx: '8px', dy: '34px', delay: '110ms', grad: brightVenomId },
+    { cx: 152, cy: 348, rx: 72, ry: 46, dx: '-8px', dy: '-38px', delay: '90ms', grad: brightVenomId },
     ...(heavy
       ? [
-          { cx: 12, cy: 182, rx: 48, ry: 56, dx: '44px', dy: '-6px', delay: '60ms', fill: '#6b923e' },
-          { cx: 288, cy: 178, rx: 48, ry: 56, dx: '-44px', dy: '8px', delay: '80ms', fill: '#648a3a' },
-          { cx: 88, cy: 84, rx: 42, ry: 34, dx: '26px', dy: '24px', delay: '140ms', fill: '#799e44' },
-          { cx: 214, cy: 276, rx: 44, ry: 34, dx: '-26px', dy: '-24px', delay: '130ms', fill: '#749842' },
+          { cx: 12, cy: 182, rx: 64, ry: 72, dx: '44px', dy: '-6px', delay: '60ms', grad: brightVenomId },
+          { cx: 288, cy: 178, rx: 64, ry: 72, dx: '-44px', dy: '8px', delay: '80ms', grad: brightVenomId },
+          { cx: 88, cy: 84, rx: 58, ry: 48, dx: '26px', dy: '24px', delay: '140ms', grad: brightVenomId },
+          { cx: 214, cy: 276, rx: 60, ry: 48, dx: '-26px', dy: '-24px', delay: '130ms', grad: brightVenomId },
         ]
       : []),
   ];
@@ -450,34 +449,26 @@ export function PoisonHaze({ heavy }: { heavy: boolean }) {
         <defs>
           <radialGradient id={stainGradId} cx="50%" cy="50%" r="72%">
             <stop offset="32%" stopColor="#08140a" stopOpacity="0" />
-            <stop offset="72%" stopColor="#1b3a1e" stopOpacity={heavy ? 0.56 : 0.42} />
-            <stop offset="100%" stopColor="#050d07" stopOpacity={heavy ? 0.88 : 0.74} />
+            <stop offset="72%" stopColor="#1b3a1e" stopOpacity={heavy ? 0.58 : 0.44} />
+            <stop offset="100%" stopColor="#050d07" stopOpacity={heavy ? 0.9 : 0.76} />
           </radialGradient>
-          <filter id={cloudFilterId} x="-22%" y="-22%" width="144%" height="144%" colorInterpolationFilters="sRGB">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.017 0.022"
-              numOctaves="3"
-              seed={heavy ? 29 : 13}
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="28"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="warped"
-            />
-            <feGaussianBlur in="warped" stdDeviation="7.5" />
-          </filter>
+          <radialGradient id={deepVenomId} cx="48%" cy="48%" r="54%">
+            <stop offset="0%" stopColor="#467230" stopOpacity={heavy ? 0.56 : 0.46} />
+            <stop offset="48%" stopColor="#264b22" stopOpacity={heavy ? 0.34 : 0.26} />
+            <stop offset="100%" stopColor="#142c16" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={brightVenomId} cx="52%" cy="46%" r="54%">
+            <stop offset="0%" stopColor="#7ba446" stopOpacity={heavy ? 0.52 : 0.42} />
+            <stop offset="46%" stopColor="#4a7432" stopOpacity={heavy ? 0.3 : 0.22} />
+            <stop offset="100%" stopColor="#244620" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {/* Corrosive dark-olive vignette creeping in from the perimeter */}
         <rect className="corrode-vignette" x="0" y="0" width="300" height="360" fill={`url(#${stainGradId})`} />
 
-        {/* Dense fractal-warped venom clouds billowing inward from the corners */}
-        <g filter={`url(#${cloudFilterId})`}>
+        {/* Soft multi-stop radial venom clouds billowing inward from the corners */}
+        <g>
           {clusters.map((c, i) => (
             <ellipse
               key={i}
@@ -485,8 +476,7 @@ export function PoisonHaze({ heavy }: { heavy: boolean }) {
               cy={c.cy}
               rx={c.rx}
               ry={c.ry}
-              fill={c.fill}
-              fillOpacity={heavy ? 0.62 : 0.5}
+              fill={`url(#${c.grad})`}
               className="corrode-cloud"
               style={
                 {
@@ -750,37 +740,4 @@ export function ManaWatermark({ colorId }: { colorId: string }) {
         </svg>
       );
   }
-}
-
-/** Delicate static fractal mist texture tinted to the card's mana color for fine wispy detail */
-export function SmokeDetail({ accent, seed = 1 }: { accent: string; seed?: number }) {
-  const uid = useId().replace(/:/g, '');
-  const filterId = `smoke-detail-${uid}`;
-
-  return (
-    <span className="smoke-detail" aria-hidden="true">
-      <svg viewBox="0 0 280 280" preserveAspectRatio="none">
-        <defs>
-          <filter id={filterId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.016 0.022"
-              numOctaves="4"
-              seed={seed * 11 + 7}
-              result="noise"
-            />
-            <feColorMatrix
-              in="noise"
-              type="matrix"
-              values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.9 0 0 0 -0.84"
-              result="alpha"
-            />
-            <feFlood floodColor={accent} floodOpacity="1" result="tint" />
-            <feComposite in="tint" in2="alpha" operator="in" />
-          </filter>
-        </defs>
-        <rect width="280" height="280" filter={`url(#${filterId})`} />
-      </svg>
-    </span>
-  );
 }

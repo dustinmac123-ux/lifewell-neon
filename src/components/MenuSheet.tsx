@@ -1,7 +1,7 @@
 import { FORMAT_MAP, type FormatId } from '../formats';
 import type { Game } from '../game';
 import type { Prefs } from '../storage';
-import { Flag, RotateFlip, Sun, Vibrate } from './icons';
+import { Flag, RotateFlip, Sparkles, Sun, Vibrate } from './icons';
 import { Sheet } from './Sheet';
 
 type MenuSheetProps = {
@@ -104,6 +104,22 @@ export function MenuSheet({
             className="switch"
             checked={prefs.tabletopFlip}
             onChange={(event) => onPrefsChange({ tabletopFlip: event.target.checked })}
+          />
+        </label>
+        <label className="toggle-row">
+          <span className="toggle-icon" aria-hidden="true">
+            <Sparkles size={18} />
+          </span>
+          <span className="toggle-text">
+            <strong>Ambient smoke</strong>
+            <small>Subtle drifting mana mist behind each player card.</small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            checked={prefs.ambientSmoke}
+            onChange={(event) => onPrefsChange({ ambientSmoke: event.target.checked })}
           />
         </label>
         <label className="toggle-row">

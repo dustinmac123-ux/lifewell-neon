@@ -42,6 +42,7 @@ export type Prefs = {
   keepAwake: boolean;
   haptics: boolean;
   tabletopFlip: boolean;
+  ambientSmoke: boolean;
 };
 
 export type StoredState = {
@@ -56,7 +57,7 @@ export function initialStore(): StoredState {
     version: 1,
     setup: makeSetup('commander'),
     active: null,
-    prefs: { keepAwake: true, haptics: true, tabletopFlip: true },
+    prefs: { keepAwake: true, haptics: true, tabletopFlip: true, ambientSmoke: true },
   };
 }
 
@@ -329,6 +330,7 @@ export function parseStore(raw: unknown): StoredState {
       keepAwake: typeof rawPrefs.keepAwake === 'boolean' ? rawPrefs.keepAwake : true,
       haptics: typeof rawPrefs.haptics === 'boolean' ? rawPrefs.haptics : true,
       tabletopFlip: typeof rawPrefs.tabletopFlip === 'boolean' ? rawPrefs.tabletopFlip : true,
+      ambientSmoke: typeof rawPrefs.ambientSmoke === 'boolean' ? rawPrefs.ambientSmoke : true,
     },
   };
 }

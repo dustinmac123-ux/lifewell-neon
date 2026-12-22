@@ -321,6 +321,7 @@ export function GameScreen({
             isTop={duel && index === 0}
             isDuelOpponent={duel && index === 1}
             flipped={isUnitFlipped(unit.key, index)}
+            ambientSmoke={prefs.ambientSmoke}
             onToggleFlip={() => toggleUnitFlip(unit.key, index)}
             onAction={onAction}
             onOpenCounters={() => openCounters({ kind: unit.kind, index: unit.index })}

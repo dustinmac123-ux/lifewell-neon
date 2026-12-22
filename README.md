@@ -1,10 +1,10 @@
-# Lifewell (Neon Edition) — `v1.1.0`
+# Lifewell (Neon Edition) — `v1.1.1`
 
 **A mobile-first, offline-ready life counter for Magic: The Gathering — rebuilt from scratch with Gemini Neon.**
 
 - **Live app:** <https://lifewell-neon.dustinmac123.workers.dev>
 - **Repository:** <https://github.com/dustinmac123-ux/lifewell-neon>
-- **Current version:** `v1.1.0` (storage schema `lifewell.neon.store.v1`, v1)
+- **Current version:** `v1.1.1` (storage schema `lifewell.neon.store.v1`, v1)
 
 Lifewell is a single-page PWA built with React 19, TypeScript (strict), Vite 8, and `vite-plugin-pwa`, deployed on Cloudflare Workers Static Assets. All state stays on your device in `localStorage` with zero accounts, backend, analytics, or external network requests.
 
@@ -20,7 +20,7 @@ Lifewell is a single-page PWA built with React 19, TypeScript (strict), Vite 8, 
 - **Custom jewel tokens**: Create up to 8 named tokens per player across 6 jewel colors in the Counters menu with inline rename, color cycling, and `−`/`+` steppers. Active tokens appear in an on-card jewel tray with built-in `−`/`+` buttons and automatically hide from the card when decremented to `0`.
 - **Poison, commander damage, partner tracks & extra counters**: Per-commander damage progress fills, per-player partner tracks, Two-Headed Giant shared pools, and per-player Energy, Experience, and Rad counters surfaced in the card header when non-zero.
 - **3-second settled Game Log**: Top-bar dropdown recording life changes, poison counters, commander damage, extra counters, and token creations/updates/removals with resulting totals and timestamps (up to 60 entries), waiting 3 seconds after input stops so multi-tap turns log as a single clean entry.
-- **Table options & reliability**: Side-by-side **Restart game** (resets life, counters, tokens, and log with the same players and rules) and **End game**, 40-step undo, non-blocking automatic winner/draw banner, Wake Lock, haptic feedback, keyboard shortcuts (`Cmd/Ctrl+Z`, `1`, `5`, `Escape`), deep `localStorage` sanitization, and a React Error Boundary with one-tap table reset recovery.
+- **Table options & reliability**: Side-by-side **Restart game** (resets life, counters, tokens, and log with the same players and rules) and **End game**, **Tabletop seating** and **Ambient smoke** toggles, 40-step undo, non-blocking automatic winner/draw banner, Wake Lock, haptic feedback, keyboard shortcuts (`Cmd/Ctrl+Z`, `1`, `5`, `Escape`), deep `localStorage` sanitization, and a React Error Boundary with one-tap table reset recovery.
 
 ## Security & Privacy
 
@@ -32,7 +32,7 @@ Lifewell is a single-page PWA built with React 19, TypeScript (strict), Vite 8, 
 
 | Component | Version |
 | --- | --- |
-| App (`package.json`) | `1.1.0` |
+| App (`package.json`) | `1.1.1` |
 | Storage schema | `lifewell.neon.store.v1` (`version: 1`) |
 | React / React DOM | `^19.1.0` |
 | TypeScript | `~5.9.3` (strict) |
@@ -45,6 +45,11 @@ Lifewell is a single-page PWA built with React 19, TypeScript (strict), Vite 8, 
 | Self-hosted variable fonts | `@fontsource-variable/cinzel` `^5.3.1`, `@fontsource-variable/manrope` `^5.3.2` |
 
 ## Changelog
+
+### `v1.1.1` (2026-12-22)
+- Fixed UI stuttering and blinking on Windows (Chrome/Edge) and iOS (Safari/WebKit) by removing animated SVG `<feTurbulence>`/`<feGaussianBlur>`/`<feDisplacementMap>` filters, `mix-blend-mode` backdrop readbacks, `mask-image` clips, and oversized `will-change` GPU layers across cards and spell FX.
+- Isolated card compositing (`isolation: isolate`, `backface-visibility: hidden`) and replaced poison gain/removal SVG filters with GPU-safe multi-stop radial vapor clouds.
+- Added an **Ambient smoke** toggle in Table Options (`prefs.ambientSmoke`, default on) for zero-idle-FPS battery savings.
 
 ### `v1.1.0` (2026-12-21)
 - Added smooth mana-tinted chaotic ambient smoke background on player cards (`SmokeDetail` + multi-layer GPU-composited drift).
