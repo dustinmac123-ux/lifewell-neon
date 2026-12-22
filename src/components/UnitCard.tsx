@@ -206,6 +206,7 @@ export function UnitCard({
     '--accent-glow': color.glow,
     '--surface-top': color.surfaceTop,
     '--surface-bottom': color.surfaceBottom,
+    '--smoke-delay': `${-(unit.index * 3.7)}s`,
   } as CSSProperties;
 
   const digits = Math.abs(unit.life).toString().length + (unit.life < 0 ? 1 : 0);
@@ -243,6 +244,11 @@ export function UnitCard({
       aria-label={`${unit.displayName}: ${unit.life} life${unit.out ? `, would lose (${reasonText})` : ''}`}
     >
       <div className="unit-sheen" aria-hidden="true" />
+      <div className="unit-smoke" aria-hidden="true">
+        <span className="smoke-wisp smoke-wisp--a" />
+        <span className="smoke-wisp smoke-wisp--b" />
+        <span className="smoke-shimmer" />
+      </div>
       <div className="unit-filigree" aria-hidden="true">
         <span className="filigree-corner tl" />
         <span className="filigree-corner tr" />

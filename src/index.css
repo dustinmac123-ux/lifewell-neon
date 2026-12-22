@@ -1412,6 +1412,110 @@ input:focus-visible {
     );
 }
 
+/* Subtle shimmering arcane smoke drifting behind each player's card (GPU-composited only) */
+.unit-smoke {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.smoke-wisp {
+  position: absolute;
+  inset: -38%;
+  will-change: transform, opacity;
+  mix-blend-mode: screen;
+}
+
+.smoke-wisp--a {
+  background:
+    radial-gradient(
+      46% 34% at 28% 72%,
+      color-mix(in srgb, var(--accent) 20%, rgba(220, 226, 240, 0.08)) 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 48%,
+      transparent 76%
+    ),
+    radial-gradient(
+      40% 30% at 72% 38%,
+      rgba(246, 238, 220, 0.08) 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 44%,
+      transparent 74%
+    );
+  animation: smoke-drift-a 19s ease-in-out var(--smoke-delay, 0s) infinite;
+}
+
+.smoke-wisp--b {
+  background:
+    radial-gradient(
+      44% 38% at 68% 76%,
+      color-mix(in srgb, var(--accent) 18%, rgba(200, 210, 230, 0.06)) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      36% 28% at 34% 30%,
+      rgba(255, 244, 214, 0.07) 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent) 46%,
+      transparent 75%
+    );
+  animation: smoke-drift-b 25s ease-in-out var(--smoke-delay, 0s) infinite;
+}
+
+.smoke-shimmer {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(
+      32% 18% at 50% 56%,
+      rgba(255, 246, 222, 0.11) 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 42%,
+      transparent 72%
+    );
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  animation: smoke-glint 13s ease-in-out var(--smoke-delay, 0s) infinite;
+}
+
+@keyframes smoke-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-6%, 8%, 0) scale(1) rotate(-3deg);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(7%, -9%, 0) scale(1.1) rotate(5deg);
+    opacity: 0.72;
+  }
+}
+
+@keyframes smoke-drift-b {
+  0%,
+  100% {
+    transform: translate3d(8%, 6%, 0) scale(1.06) rotate(4deg);
+    opacity: 0.36;
+  }
+  50% {
+    transform: translate3d(-7%, -8%, 0) scale(0.96) rotate(-5deg);
+    opacity: 0.65;
+  }
+}
+
+@keyframes smoke-glint {
+  0%,
+  100% {
+    transform: translate3d(-8%, 5%, 0) scale(0.94);
+    opacity: 0.18;
+  }
+  45% {
+    transform: translate3d(6%, -6%, 0) scale(1.08);
+    opacity: 0.56;
+  }
+  75% {
+    transform: translate3d(2%, -2%, 0) scale(1);
+    opacity: 0.28;
+  }
+}
+
 /* Ornate arcane corner filigree brackets */
 .unit-filigree {
   position: absolute;
