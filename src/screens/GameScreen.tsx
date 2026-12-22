@@ -1,18 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
-import { rulesSubtitle } from '../formats';
+import { getColor, rulesSubtitle } from '../formats';
 import {
   getAutomaticOutcome,
   getUnitViews,
   type Game,
   type GameAction,
+  type LogKind,
   type Target,
 } from '../game';
 import type { Prefs } from '../storage';
 import { CounterSheet } from '../components/CounterSheet';
 import { EndGameSheet } from '../components/EndGameSheet';
 import { MenuSheet } from '../components/MenuSheet';
+import { Sheet } from '../components/Sheet';
 import { UnitCard } from '../components/UnitCard';
-import { ChevronLeft, Sliders, Trophy, Undo } from '../components/icons';
+import {
+  ChevronDown,
+  ChevronLeft,
+  Minus,
+  Plus,
+  Skull,
+  Sliders,
+  Sparkles,
+  Swords,
+  Trophy,
+  Undo,
+  X,
+  Zap,
+} from '../components/icons';
 
 type GameScreenProps = {
   game: Game;
@@ -23,11 +38,27 @@ type GameScreenProps = {
   onAction: (action: GameAction) => void;
   onUndo: () => void;
   onHome: () => void;
+  onRestart: () => void;
   onFinish: () => void;
   onPrefsChange: (patch: Partial<Prefs>) => void;
 };
 
-type SheetKind = 'menu' | 'counters' | 'end' | null;
+type SheetKind = 'menu' | 'counters' | 'restart' | 'end' | null;
+
+function formatLogTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function LogBadgeIcon({ kind }: { kind: LogKind }) {
+  if (kind === 'life-gain') return <Plus size={12} strokeWidth={2.6} />;
+  if (kind === 'life-loss') return <Minus size={12} strokeWidth={2.6} />;
+  if (kind === 'poison') return <Skull size={12} />;
+  if (kind === 'commander' || kind === 'partner') return <Swords size={12} />;
+  if (kind === 'token') return <Sparkles size={12} />;
+  return <Zap size={12} />;
+}
 
 export function GameScreen({
   game,
@@ -38,21 +69,25 @@ export function GameScreen({
   onAction,
   onUndo,
   onHome,
+  onRestart,
   onFinish,
   onPrefsChange,
 }: GameScreenProps) {
   const [step, setStep] = useState<1 | 5>(1);
   const [sheet, setSheet] = useState<SheetKind>(null);
+  const [logOpen, setLogOpen] = useState(false);
   const [counterTarget, setCounterTarget] = useState<Target | null>(null);
   const [flipOverrides, setFlipOverrides] = useState<Record<string, boolean>>({});
 
   // Reset per-card manual flip overrides whenever the game or tabletop preference changes.
   useEffect(() => {
     setFlipOverrides({});
+    setLogOpen(false);
   }, [game.id, prefs.tabletopFlip]);
 
   const units = useMemo(() => getUnitViews(game), [game]);
   const outcome = useMemo(() => getAutomaticOutcome(game), [game]);
+  const logEntries = game.log ?? [];
 
   const counterUnit = counterTarget
     ? units.find(
@@ -62,6 +97,11 @@ export function GameScreen({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && logOpen) {
+        event.preventDefault();
+        setLogOpen(false);
+        return;
+      }
       if (sheet !== null) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -77,7 +117,7 @@ export function GameScreen({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sheet, canUndo, onUndo]);
+  }, [sheet, logOpen, canUndo, onUndo]);
 
   const duel = game.teamMode || units.length === 2;
   const boardClass = duel
@@ -119,10 +159,25 @@ export function GameScreen({
           <ChevronLeft size={21} />
         </button>
 
-        <div className={`game-title${feedback ? ' has-feedback' : ''}`} aria-live="polite">
-          <strong title={feedback ?? game.formatName}>{feedback ?? game.formatName}</strong>
-          <span>{rulesSubtitle(game)}</span>
-        </div>
+        <button
+          type="button"
+          className={`game-title game-title-trigger${feedback ? ' has-feedback' : ''}${logOpen ? ' is-open' : ''}`}
+          onClick={() => setLogOpen((open) => !open)}
+          aria-expanded={logOpen}
+          aria-controls="game-log-dropdown"
+          aria-label={`Toggle game log (${logEntries.length} ${logEntries.length === 1 ? 'event' : 'events'})`}
+          title="View game log"
+        >
+          <span className="game-title-top" aria-live="polite">
+            <strong title={feedback ?? game.formatName}>{feedback ?? game.formatName}</strong>
+            <ChevronDown size={14} className="log-chevron" aria-hidden="true" />
+          </span>
+          <span className="game-title-sub">
+            {logEntries.length > 0
+              ? `Log (${logEntries.length}) · ${rulesSubtitle(game)}`
+              : rulesSubtitle(game)}
+          </span>
+        </button>
 
         <div
           className="step-toggle"
@@ -162,13 +217,87 @@ export function GameScreen({
         <button
           type="button"
           className="icon-btn"
-          onClick={() => setSheet('menu')}
+          onClick={() => {
+            setLogOpen(false);
+            setSheet('menu');
+          }}
           aria-label="Game menu"
           title="Game options"
         >
           <Sliders size={19} />
         </button>
       </header>
+
+      {logOpen && (
+        <>
+          <div
+            className="log-backdrop"
+            aria-hidden="true"
+            onClick={() => setLogOpen(false)}
+          />
+          <section
+            id="game-log-dropdown"
+            className="log-dropdown"
+            aria-label="Game log"
+          >
+            <header className="log-head">
+              <div>
+                <strong>Game log</strong>
+                <span>
+                  {logEntries.length === 0
+                    ? 'No moves yet'
+                    : `${logEntries.length} ${logEntries.length === 1 ? 'event' : 'events'}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="log-close"
+                onClick={() => setLogOpen(false)}
+                aria-label="Close game log"
+              >
+                <X size={15} />
+              </button>
+            </header>
+
+            {logEntries.length === 0 ? (
+              <p className="log-empty">
+                Life changes, poison counters, commander damage, and custom tokens will be logged
+                here as you play.
+              </p>
+            ) : (
+              <ol className="log-list">
+                {logEntries.map((entry) => {
+                  const color = getColor(entry.color);
+                  return (
+                    <li key={entry.id} className={`log-item log-item--${entry.kind}`}>
+                      <span className={`log-kind log-kind--${entry.kind}`} aria-hidden="true">
+                        <LogBadgeIcon kind={entry.kind} />
+                      </span>
+                      <div className="log-main">
+                        <span className="log-actor">
+                          <span
+                            className="log-dot"
+                            style={{ background: color.accent }}
+                            aria-hidden="true"
+                          />
+                          {entry.actor}
+                        </span>
+                        <span className="log-text">{entry.text}</span>
+                      </div>
+                      <div className="log-meta">
+                        {entry.total !== undefined && (
+                          <span className="log-total">→ {entry.total}</span>
+                        )}
+                        <time className="log-time">{formatLogTime(entry.at)}</time>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
 
       {outcome && (
         <div className={`outcome-bar${outcome.kind === 'draw' ? ' is-draw' : ''}`} role="status">
@@ -211,10 +340,38 @@ export function GameScreen({
         open={sheet === 'menu'}
         onClose={closeSheet}
         game={game}
+        onRestartGame={() => setSheet('restart')}
         onEndGame={() => setSheet('end')}
         prefs={prefs}
         onPrefsChange={onPrefsChange}
       />
+
+      <Sheet
+        open={sheet === 'restart'}
+        onClose={closeSheet}
+        kicker="Restart game"
+        title="Restart this game?"
+      >
+        <p className="sheet-lede">
+          Reset all life totals, poison, commander damage, and counters back to starting values
+          with the same players and rules.
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              closeSheet();
+              onRestart();
+            }}
+          >
+            Restart game
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={closeSheet}>
+            Keep playing
+          </button>
+        </div>
+      </Sheet>
 
       <EndGameSheet
         open={sheet === 'end'}

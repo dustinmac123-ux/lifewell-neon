@@ -8,6 +8,7 @@ type MenuSheetProps = {
   open: boolean;
   onClose: () => void;
   game: Game;
+  onRestartGame: () => void;
   onEndGame: () => void;
   prefs: Prefs;
   onPrefsChange: (patch: Partial<Prefs>) => void;
@@ -17,6 +18,7 @@ export function MenuSheet({
   open,
   onClose,
   game,
+  onRestartGame,
   onEndGame,
   prefs,
   onPrefsChange,
@@ -65,7 +67,17 @@ export function MenuSheet({
         {format && <p className="menu-note">{format.rulesNote}</p>}
       </div>
 
-      <div className="menu-list">
+      <div className="menu-grid">
+        <button type="button" className="menu-item menu-item--restart" onClick={onRestartGame}>
+          <span className="menu-icon menu-icon--gold" aria-hidden="true">
+            <RotateFlip size={18} />
+          </span>
+          <span className="menu-text">
+            <strong>Restart game</strong>
+            <small>Reset totals with the same table.</small>
+          </span>
+        </button>
+
         <button type="button" className="menu-item menu-item--end" onClick={onEndGame}>
           <span className="menu-icon" aria-hidden="true">
             <Flag size={18} />

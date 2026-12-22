@@ -10,6 +10,7 @@ import {
   type Setup,
 } from './formats';
 import {
+  appendLogEntry,
   applyAction,
   COUNTER_MAX,
   createGame,
@@ -18,6 +19,8 @@ import {
   getUnitViews,
   LIFE_MAX,
   LIFE_MIN,
+  MAX_LOG_ENTRIES,
+  restartGame,
   type Game,
 } from './game';
 import { parseStore, sanitizeGame, UNDO_LIMIT } from './storage';
@@ -491,6 +494,72 @@ describe('automatic outcomes', () => {
     let game = gameFor('twohg');
     game = applyAction(game, { type: 'life', target: { kind: 'team', index: 1 }, delta: -30 }).game;
     expect(getAutomaticOutcome(game)?.label).toBe('Player 1 & Player 2 win');
+  });
+
+  it('restarts a game with the same players and rules while clearing all damage and tokens', () => {
+    let game = gameFor('commander', 4, {
+      names: ['Jace', 'Chandra', 'Liliana', 'Nissa', 'Player 5', 'Player 6'],
+    });
+    game = applyAction(game, { type: 'life', target: { kind: 'player', index: 0 }, delta: -18 }).game;
+    game = applyAction(game, { type: 'poison', target: { kind: 'player', index: 1 }, delta: 6 }).game;
+    game = applyAction(game, { type: 'addPartner', ownerId: 'p1' }).game;
+    game = applyAction(game, { type: 'extra', playerIndex: 0, field: 'energy', delta: 5 }).game;
+    game = applyAction(game, {
+      type: 'addCustomToken',
+      playerIndex: 0,
+      name: 'Treasure',
+      color: 'topaz',
+    }).game;
+
+    const fresh = restartGame(game);
+    expect(fresh.id).not.toBe(game.id);
+    expect(fresh.players.map((p) => p.name)).toEqual(['Jace', 'Chandra', 'Liliana', 'Nissa']);
+    expect(fresh.players.map((p) => p.life)).toEqual([40, 40, 40, 40]);
+    expect(fresh.players.every((p) => p.poison === 0 && p.energy === 0)).toBe(true);
+    expect(fresh.players.every((p) => p.commanders.length === 1 && p.customTokens.length === 0)).toBe(
+      true,
+    );
+    expect(fresh.log).toEqual([]);
+
+    let teamGame = gameFor('twohg');
+    teamGame = applyAction(teamGame, { type: 'life', target: { kind: 'team', index: 0 }, delta: -12 }).game;
+    const freshTeam = restartGame(teamGame);
+    expect(freshTeam.teams.map((t) => t.life)).toEqual([30, 30]);
+  });
+
+  it('appends settled log entries immutably and caps history at MAX_LOG_ENTRIES', () => {
+    let game = gameFor('commander');
+    // Raw actions do not write immediately; logs are committed via appendLogEntry after settle delay.
+    game = applyAction(game, { type: 'life', target: { kind: 'player', index: 0 }, delta: -5 }).game;
+    expect(game.log).toEqual([]);
+
+    const logged = appendLogEntry(game, {
+      kind: 'life-loss',
+      actor: 'Player 1',
+      color: 'azure',
+      text: '−5 life',
+      total: 35,
+    });
+    expect(game.log).toEqual([]);
+    expect(logged.log).toHaveLength(1);
+    expect(logged.log[0]).toMatchObject({
+      kind: 'life-loss',
+      actor: 'Player 1',
+      text: '−5 life',
+      total: 35,
+    });
+
+    let capped = logged;
+    for (let i = 0; i < MAX_LOG_ENTRIES + 10; i += 1) {
+      capped = appendLogEntry(capped, {
+        kind: 'poison',
+        actor: 'Player 2',
+        color: 'ember',
+        text: `+1 poison`,
+        total: i + 1,
+      });
+    }
+    expect(capped.log).toHaveLength(MAX_LOG_ENTRIES);
   });
 });
 

@@ -110,13 +110,6 @@ export function HomeScreen({
 
   return (
     <div className="home">
-      <div className="arcane-motes" aria-hidden="true">
-        <span className="mote mote--1" />
-        <span className="mote mote--2" />
-        <span className="mote mote--3" />
-        <span className="mote mote--4" />
-        <span className="mote mote--5" />
-      </div>
       <header className="home-top">
         <div className="brand">
           <BrandMark size={40} />
@@ -145,7 +138,7 @@ export function HomeScreen({
           </p>
 
           <div className="mana-row" aria-hidden="true">
-            {COLORS.slice(0, 5).map((color, index) => (
+            {COLORS.slice(0, 5).map((color) => (
               <span
                 key={color.id}
                 className="mana-orb"
@@ -153,7 +146,6 @@ export function HomeScreen({
                   {
                     '--orb': color.accent,
                     '--orb-glow': color.glow,
-                    '--delay': `${index * 0.4}s`,
                   } as CSSProperties
                 }
               />

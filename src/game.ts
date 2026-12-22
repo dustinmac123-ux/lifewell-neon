@@ -33,6 +33,27 @@ export function nextJewelColor(id: JewelColor): JewelColor {
 }
 
 export const MAX_CUSTOM_TOKENS = 8;
+export const MAX_LOG_ENTRIES = 60;
+export const LOG_SETTLE_MS = 3000;
+
+export type LogKind =
+  | 'life-gain'
+  | 'life-loss'
+  | 'poison'
+  | 'commander'
+  | 'token'
+  | 'extra'
+  | 'partner';
+
+export type GameLogEntry = {
+  id: string;
+  at: string;
+  kind: LogKind;
+  actor: string;
+  color: string;
+  text: string;
+  total?: number;
+};
 
 export type CustomToken = {
   id: string;
@@ -87,6 +108,7 @@ export type Game = {
   startingLifeBySeat: number[];
   players: PlayerState[];
   teams: TeamState[];
+  log: GameLogEntry[];
 };
 
 export type CommanderRef = {
@@ -222,10 +244,58 @@ export function createGame(setup: Setup, now: Date = new Date()): Game {
     startingLifeBySeat: players.map((_, seat) => rules.lifeForSeat(seat)),
     players,
     teams,
+    log: [],
   };
 
   initCommanderDamage(game);
   return game;
+}
+
+export function restartGame(current: Game, now: Date = new Date()): Game {
+  const stamp = now.toISOString();
+  const players: PlayerState[] = current.players.map((player, index) => ({
+    id: player.id,
+    name: player.name,
+    color: player.color,
+    life: current.teamMode ? 0 : (current.startingLifeBySeat[index] ?? 20),
+    poison: 0,
+    energy: 0,
+    experience: 0,
+    rad: 0,
+    commanders: [`${player.id}c1`],
+    commanderDamage: {},
+    customTokens: [],
+  }));
+
+  const teams: TeamState[] = current.teamMode
+    ? current.teams.map((team, index) => ({
+        id: team.id,
+        name: team.name,
+        playerIds: [...team.playerIds],
+        life: current.startingLifeBySeat[index * 2] ?? current.startingLifeBySeat[0] ?? 30,
+        poison: 0,
+        commanderDamage: {},
+      }))
+    : [];
+
+  const next: Game = {
+    id: makeId(),
+    formatId: current.formatId,
+    formatName: current.formatName,
+    teamMode: current.teamMode,
+    archenemy: current.archenemy,
+    startedAt: stamp,
+    updatedAt: stamp,
+    poisonLimit: current.poisonLimit,
+    commanderDamageLimit: current.commanderDamageLimit,
+    startingLifeBySeat: [...current.startingLifeBySeat],
+    players,
+    teams,
+    log: [],
+  };
+
+  initCommanderDamage(next);
+  return next;
 }
 
 function initCommanderDamage(game: Game): void {
@@ -399,6 +469,24 @@ const COUNTER_LABELS: Record<ExtraField, string> = {
 
 function unchanged(game: Game): ActionResult {
   return { game, label: '', changed: false };
+}
+
+export function appendLogEntry(
+  game: Game,
+  entry: Omit<GameLogEntry, 'id' | 'at'>,
+  now: Date = new Date(),
+): Game {
+  const next = structuredClone(game);
+  if (!Array.isArray(next.log)) next.log = [];
+  next.log.unshift({
+    id: makeId(),
+    at: now.toISOString(),
+    ...entry,
+  });
+  if (next.log.length > MAX_LOG_ENTRIES) {
+    next.log.length = MAX_LOG_ENTRIES;
+  }
+  return next;
 }
 
 export function applyAction(game: Game, action: GameAction): ActionResult {

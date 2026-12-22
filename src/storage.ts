@@ -15,9 +15,12 @@ import {
   LIFE_MAX,
   LIFE_MIN,
   MAX_CUSTOM_TOKENS,
+  MAX_LOG_ENTRIES,
   type CustomToken,
   type Game,
+  type GameLogEntry,
   type JewelColor,
+  type LogKind,
   type PlayerState,
   type TeamState,
 } from './game';
@@ -187,6 +190,44 @@ function sanitizeTeam(raw: unknown, playerIdSet: Set<string>): TeamState | null 
   };
 }
 
+const VALID_LOG_KINDS = new Set<LogKind>([
+  'life-gain',
+  'life-loss',
+  'poison',
+  'commander',
+  'token',
+  'extra',
+  'partner',
+]);
+
+function sanitizeLog(raw: unknown): GameLogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const entries: GameLogEntry[] = [];
+  for (const item of raw.slice(0, MAX_LOG_ENTRIES)) {
+    if (!isRecord(item)) continue;
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.at !== 'string' ||
+      typeof item.kind !== 'string' ||
+      !VALID_LOG_KINDS.has(item.kind as LogKind) ||
+      typeof item.actor !== 'string' ||
+      typeof item.text !== 'string'
+    ) {
+      continue;
+    }
+    entries.push({
+      id: item.id,
+      at: item.at,
+      kind: item.kind as LogKind,
+      actor: item.actor,
+      color: typeof item.color === 'string' && item.color in COLOR_MAP ? item.color : COLORS[0].id,
+      text: item.text,
+      ...(typeof item.total === 'number' && Number.isFinite(item.total) ? { total: item.total } : {}),
+    });
+  }
+  return entries;
+}
+
 export function sanitizeGame(raw: unknown): Game | null {
   if (!isRecord(raw)) return null;
 
@@ -251,6 +292,7 @@ export function sanitizeGame(raw: unknown): Game | null {
     startingLifeBySeat,
     players,
     teams,
+    log: sanitizeLog(raw.log),
   };
 }
 
