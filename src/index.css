@@ -2271,6 +2271,50 @@ input:focus-visible {
   animation: fade-slide 180ms ease;
 }
 
+/* Error Boundary Recovery Screen */
+.recovery-screen {
+  min-height: 100dvh;
+  padding: 24px 16px;
+  display: grid;
+  place-items: center;
+}
+
+.recovery-card {
+  width: min(100%, 420px);
+  padding: 28px 24px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, rgba(22, 26, 43, 0.96), rgba(14, 16, 28, 0.98));
+  border: 1px solid var(--panel-border-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.recovery-card h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--ink);
+}
+
+.recovery-lede {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+
+.recovery-actions {
+  width: 100%;
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
@@ -2419,7 +2463,8 @@ input:focus-visible {
   .cmd-who {
     min-width: 110px;
   }
-  .sheet-actions {
+  .sheet-actions,
+  .recovery-actions {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,5 +1,22 @@
-import { makeSetup, sanitizeSetup, type Setup } from './formats';
-import type { Game } from './game';
+import {
+  clamp,
+  COLOR_MAP,
+  COLORS,
+  FORMAT_MAP,
+  makeSetup,
+  MAX_PLAYERS,
+  sanitizeSetup,
+  type FormatId,
+  type Setup,
+} from './formats';
+import {
+  COUNTER_MAX,
+  LIFE_MAX,
+  LIFE_MIN,
+  type Game,
+  type PlayerState,
+  type TeamState,
+} from './game';
 
 export const STORAGE_KEY = 'lifewell.neon.store.v1';
 export const UNDO_LIMIT = 40;
@@ -39,30 +56,188 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function isUndoEntry(value: unknown): value is UndoEntry {
-  return (
-    isRecord(value) &&
-    typeof value.label === 'string' &&
-    isRecord(value.game) &&
-    Array.isArray((value.game as Record<string, unknown>).players)
-  );
+function finiteInt(value: unknown, min: number, max: number): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return clamp(Math.round(value), min, max);
+}
+
+function sanitizeDamageMap(raw: unknown): Record<string, number> | null {
+  if (!isRecord(raw)) return null;
+  const result: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (!key) continue;
+    const amount = finiteInt(val, 0, COUNTER_MAX);
+    if (amount === null) return null;
+    result[key] = amount;
+  }
+  return result;
+}
+
+function sanitizePlayer(raw: unknown, index: number): PlayerState | null {
+  if (!isRecord(raw)) return null;
+  if (typeof raw.id !== 'string' || !raw.id.trim()) return null;
+  if (typeof raw.name !== 'string' || !raw.name.trim()) return null;
+
+  const life = finiteInt(raw.life, LIFE_MIN, LIFE_MAX);
+  const poison = finiteInt(raw.poison, 0, COUNTER_MAX);
+  const energy = finiteInt(raw.energy, 0, COUNTER_MAX);
+  const experience = finiteInt(raw.experience, 0, COUNTER_MAX);
+  const rad = finiteInt(raw.rad, 0, COUNTER_MAX);
+  if (
+    life === null ||
+    poison === null ||
+    energy === null ||
+    experience === null ||
+    rad === null
+  ) {
+    return null;
+  }
+
+  if (
+    !Array.isArray(raw.commanders) ||
+    raw.commanders.length < 1 ||
+    raw.commanders.length > 2 ||
+    !raw.commanders.every((id) => typeof id === 'string' && id.trim().length > 0)
+  ) {
+    return null;
+  }
+
+  const commanderDamage = sanitizeDamageMap(raw.commanderDamage);
+  if (!commanderDamage) return null;
+
+  const color =
+    typeof raw.color === 'string' && raw.color in COLOR_MAP
+      ? raw.color
+      : COLORS[index % COLORS.length].id;
+
+  return {
+    id: raw.id,
+    name: raw.name.slice(0, 20),
+    color,
+    life,
+    poison,
+    energy,
+    experience,
+    rad,
+    commanders: [...(raw.commanders as string[])],
+    commanderDamage,
+  };
+}
+
+function sanitizeTeam(raw: unknown, playerIdSet: Set<string>): TeamState | null {
+  if (!isRecord(raw)) return null;
+  if (typeof raw.id !== 'string' || !raw.id.trim()) return null;
+  if (typeof raw.name !== 'string' || !raw.name.trim()) return null;
+
+  if (
+    !Array.isArray(raw.playerIds) ||
+    raw.playerIds.length === 0 ||
+    !raw.playerIds.every((id) => typeof id === 'string' && playerIdSet.has(id))
+  ) {
+    return null;
+  }
+
+  const life = finiteInt(raw.life, LIFE_MIN, LIFE_MAX);
+  const poison = finiteInt(raw.poison, 0, COUNTER_MAX);
+  const commanderDamage = sanitizeDamageMap(raw.commanderDamage);
+  if (life === null || poison === null || !commanderDamage) return null;
+
+  return {
+    id: raw.id,
+    name: raw.name.slice(0, 20),
+    playerIds: [...(raw.playerIds as string[])],
+    life,
+    poison,
+    commanderDamage,
+  };
+}
+
+export function sanitizeGame(raw: unknown): Game | null {
+  if (!isRecord(raw)) return null;
+
+  if (typeof raw.formatId !== 'string' || !(raw.formatId in FORMAT_MAP)) return null;
+  const formatId = raw.formatId as FormatId;
+  const formatDef = FORMAT_MAP[formatId];
+
+  if (typeof raw.teamMode !== 'boolean' || typeof raw.archenemy !== 'boolean') return null;
+
+  const poisonLimit = finiteInt(raw.poisonLimit, 1, COUNTER_MAX);
+  const commanderDamageLimit = finiteInt(raw.commanderDamageLimit, 0, COUNTER_MAX);
+  if (poisonLimit === null || commanderDamageLimit === null) return null;
+
+  if (
+    !Array.isArray(raw.players) ||
+    raw.players.length < 2 ||
+    raw.players.length > MAX_PLAYERS
+  ) {
+    return null;
+  }
+
+  const players: PlayerState[] = [];
+  const playerIds = new Set<string>();
+  for (let i = 0; i < raw.players.length; i += 1) {
+    const player = sanitizePlayer(raw.players[i], i);
+    if (!player || playerIds.has(player.id)) return null;
+    playerIds.add(player.id);
+    players.push(player);
+  }
+
+  let teams: TeamState[] = [];
+  if (raw.teamMode) {
+    if (!Array.isArray(raw.teams) || raw.teams.length < 2) return null;
+    for (const rawTeam of raw.teams) {
+      const team = sanitizeTeam(rawTeam, playerIds);
+      if (!team) return null;
+      teams.push(team);
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const startingLifeBySeat =
+    Array.isArray(raw.startingLifeBySeat) &&
+    raw.startingLifeBySeat.length === players.length &&
+    raw.startingLifeBySeat.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ? (raw.startingLifeBySeat as number[]).map((n) => clamp(Math.round(n), 1, 999))
+      : players.map((p) => (raw.teamMode ? teams[0]?.life ?? 30 : Math.max(1, p.life)));
+
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : `restored-${Date.now()}`,
+    formatId,
+    formatName:
+      typeof raw.formatName === 'string' && raw.formatName.trim()
+        ? raw.formatName
+        : formatDef.name,
+    teamMode: raw.teamMode,
+    archenemy: raw.archenemy,
+    startedAt: typeof raw.startedAt === 'string' ? raw.startedAt : nowIso,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : nowIso,
+    poisonLimit,
+    commanderDamageLimit,
+    startingLifeBySeat,
+    players,
+    teams,
+  };
+}
+
+function sanitizeUndoEntry(raw: unknown): UndoEntry | null {
+  if (!isRecord(raw) || typeof raw.label !== 'string') return null;
+  const game = sanitizeGame(raw.game);
+  if (!game) return null;
+  return { label: raw.label, game };
 }
 
 function sanitizeActive(raw: unknown): ActiveGame | null {
   if (!isRecord(raw)) return null;
-  const game = raw.game;
-  if (
-    !isRecord(game) ||
-    !Array.isArray(game.players) ||
-    !Array.isArray(game.teams) ||
-    typeof game.formatName !== 'string'
-  ) {
-    return null;
+  const game = sanitizeGame(raw.game);
+  if (!game) return null;
+  const undo: UndoEntry[] = [];
+  if (Array.isArray(raw.undo)) {
+    for (const entry of raw.undo) {
+      const clean = sanitizeUndoEntry(entry);
+      if (clean) undo.push(clean);
+    }
   }
-  const undo = Array.isArray(raw.undo)
-    ? raw.undo.filter(isUndoEntry).slice(-UNDO_LIMIT)
-    : [];
-  return { game: game as unknown as Game, undo };
+  return { game, undo: undo.slice(-UNDO_LIMIT) };
 }
 
 export function parseStore(raw: unknown): StoredState {
@@ -95,5 +270,13 @@ export function saveStore(store: StoredState): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
   } catch {
     // Private mode or storage quota exceeded; continue in memory.
+  }
+}
+
+export function clearStore(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors.
   }
 }

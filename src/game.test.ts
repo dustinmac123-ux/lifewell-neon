@@ -20,7 +20,7 @@ import {
   LIFE_MIN,
   type Game,
 } from './game';
-import { parseStore, UNDO_LIMIT } from './storage';
+import { parseStore, sanitizeGame, UNDO_LIMIT } from './storage';
 
 function setupFor(formatId: FormatId, players?: number, extra: Partial<Setup> = {}): Setup {
   let setup = switchFormat(makeSetup(formatId), formatId);
@@ -439,20 +439,93 @@ describe('storage & setup sanitization', () => {
     expect(clean.customCommanderThreshold).toBe(99);
   });
 
-  it('caps restored undo history at UNDO_LIMIT and ignores malformed entries', () => {
+  it('caps restored undo history at UNDO_LIMIT and drops malformed undo snapshots', () => {
     const game = gameFor('commander');
     const manyUndos = Array.from({ length: UNDO_LIMIT + 15 }, (_, i) => ({
       label: `Step ${i}`,
       game,
     }));
+    const corruptedUndo = {
+      label: 'Corrupt step',
+      game: { formatId: 'commander', formatName: 'Commander', players: [{ id: 'p1' }], teams: [] },
+    };
     const parsed = parseStore({
       version: 1,
       setup: makeSetup('commander'),
-      active: { game, undo: [...manyUndos, { bad: true }] },
+      active: { game, undo: [...manyUndos, corruptedUndo, { bad: true }] },
       prefs: { keepAwake: false, haptics: 'nope' },
     });
     expect(parsed.active?.undo).toHaveLength(UNDO_LIMIT);
+    expect(parsed.active?.undo.every((entry) => entry.label !== 'Corrupt step')).toBe(true);
     expect(parsed.prefs.keepAwake).toBe(false);
     expect(parsed.prefs.haptics).toBe(true);
+  });
+
+  it('rejects truncated or corrupted active games instead of crashing getUnitViews', () => {
+    // Exact crash scenario: player object missing commanders/commanderDamage/numeric fields
+    const truncated = parseStore({
+      version: 1,
+      setup: makeSetup('commander'),
+      active: {
+        game: {
+          formatId: 'commander',
+          formatName: 'Commander',
+          teamMode: false,
+          archenemy: false,
+          poisonLimit: 10,
+          commanderDamageLimit: 21,
+          players: [{ id: 'p1' }, { id: 'p2' }],
+          teams: [],
+        },
+        undo: [],
+      },
+      prefs: { keepAwake: true, haptics: true },
+    });
+    expect(truncated.active).toBeNull();
+
+    // Missing teams in teamMode
+    const brokenTeams = sanitizeGame({
+      ...gameFor('twohg'),
+      teams: [{ id: 'team-a', name: 'Team 1', playerIds: ['missing'], life: 30, poison: 0, commanderDamage: {} }],
+    });
+    expect(brokenTeams).toBeNull();
+
+    // Non-finite life or missing commanders array
+    const valid = gameFor('commander');
+    const badLife = structuredClone(valid) as unknown as Record<string, unknown>;
+    (badLife.players as Record<string, unknown>[])[0].life = Number.NaN;
+    expect(sanitizeGame(badLife)).toBeNull();
+
+    const badCommanders = structuredClone(valid) as unknown as Record<string, unknown>;
+    (badCommanders.players as Record<string, unknown>[])[0].commanders = [];
+    expect(sanitizeGame(badCommanders)).toBeNull();
+
+    // Unknown formatId
+    expect(sanitizeGame({ ...valid, formatId: 'unknown-format' })).toBeNull();
+
+    // Duplicate player IDs
+    const dupIds = structuredClone(valid);
+    dupIds.players[1].id = dupIds.players[0].id;
+    expect(sanitizeGame(dupIds)).toBeNull();
+  });
+
+  it('round-trips valid saved games safely through parseStore and getUnitViews', () => {
+    let game = gameFor('twohg-commander');
+    game = applyAction(game, { type: 'addPartner', ownerId: 'p1' }).game;
+    game = applyAction(game, { type: 'life', target: { kind: 'team', index: 1 }, delta: -7 }).game;
+
+    const restored = parseStore(
+      JSON.parse(
+        JSON.stringify({
+          version: 1,
+          setup: makeSetup('twohg-commander'),
+          active: { game, undo: [{ label: 'Test', game }] },
+          prefs: { keepAwake: true, haptics: false },
+        }),
+      ),
+    );
+    expect(restored.active).not.toBeNull();
+    expect(getUnitViews(restored.active!.game)[1].life).toBe(53);
+    expect(getAutomaticOutcome(restored.active!.game)).toBeNull();
   });
 });
