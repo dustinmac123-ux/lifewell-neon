@@ -391,6 +391,19 @@ export default function App() {
     [commit, queueDelayedLog, haptic, notify],
   );
 
+  const logEvent = useCallback(
+    (entry: Omit<GameLogEntry, 'id' | 'at'>) => {
+      const current = storeRef.current;
+      const active = current.active;
+      if (!active) return;
+      const loggedGame = appendLogEntry(active.game, entry);
+      commit({ ...current, active: { ...active, game: loggedGame } });
+      haptic();
+      notify(entry.text);
+    },
+    [commit, haptic, notify],
+  );
+
   const undo = useCallback(() => {
     const current = storeRef.current;
     const active = current.active;
@@ -505,6 +518,7 @@ export default function App() {
           prefs={store.prefs}
           feedback={toast?.text ?? null}
           onAction={perform}
+          onLogEntry={logEvent}
           onUndo={undo}
           onHome={goHome}
           onRestart={restartCurrentGame}

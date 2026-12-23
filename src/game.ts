@@ -12,6 +12,14 @@ import {
 
 export type ExtraField = 'energy' | 'experience' | 'rad';
 
+export type DayNightState = 'day' | 'night' | null;
+
+export function nextDayNight(current: DayNightState): DayNightState {
+  if (current === null) return 'day';
+  if (current === 'day') return 'night';
+  return null;
+}
+
 export type JewelColor = 'ruby' | 'sapphire' | 'emerald' | 'amethyst' | 'topaz' | 'diamond';
 
 export const JEWEL_COLORS: { id: JewelColor; name: string; fill: string; highlight: string; glow: string }[] = [
@@ -43,7 +51,9 @@ export type LogKind =
   | 'commander'
   | 'token'
   | 'extra'
-  | 'partner';
+  | 'partner'
+  | 'designation'
+  | 'roll';
 
 export type GameLogEntry = {
   id: string;
@@ -81,6 +91,7 @@ export type PlayerState = {
   energy: number;
   experience: number;
   rad: number;
+  citysBlessing: boolean;
   commanders: string[];
   commanderDamage: Record<string, number>;
   customTokens: CustomToken[];
@@ -108,6 +119,9 @@ export type Game = {
   startingLifeBySeat: number[];
   players: PlayerState[];
   teams: TeamState[];
+  monarchUnitId: string | null;
+  initiativeUnitId: string | null;
+  dayNight: DayNightState;
   log: GameLogEntry[];
 };
 
@@ -142,6 +156,9 @@ export type UnitView = {
   sources: CommanderRef[];
   activeExtras: ExtraSummary[];
   customTokens: UnitTokenView[];
+  isMonarch: boolean;
+  hasInitiative: boolean;
+  hasCitysBlessing: boolean;
   teamName?: string;
   memberIndexes?: number[];
   isArchenemy: boolean;
@@ -159,7 +176,11 @@ export type GameAction =
   | { type: 'customToken'; playerIndex: number; tokenId: string; delta: number }
   | { type: 'renameCustomToken'; playerIndex: number; tokenId: string; name: string }
   | { type: 'recolorCustomToken'; playerIndex: number; tokenId: string; color: JewelColor }
-  | { type: 'removeCustomToken'; playerIndex: number; tokenId: string };
+  | { type: 'removeCustomToken'; playerIndex: number; tokenId: string }
+  | { type: 'setMonarch'; unitId: string | null }
+  | { type: 'setInitiative'; unitId: string | null }
+  | { type: 'setDayNight'; value: DayNightState }
+  | { type: 'citysBlessing'; playerIndex: number; value?: boolean };
 
 export type ActionResult = {
   game: Game;
@@ -203,6 +224,7 @@ export function createGame(setup: Setup, now: Date = new Date()): Game {
       energy: 0,
       experience: 0,
       rad: 0,
+      citysBlessing: false,
       commanders: [`${id}c1`],
       commanderDamage: {},
       customTokens: [],
@@ -244,6 +266,9 @@ export function createGame(setup: Setup, now: Date = new Date()): Game {
     startingLifeBySeat: players.map((_, seat) => rules.lifeForSeat(seat)),
     players,
     teams,
+    monarchUnitId: null,
+    initiativeUnitId: null,
+    dayNight: null,
     log: [],
   };
 
@@ -262,6 +287,7 @@ export function restartGame(current: Game, now: Date = new Date()): Game {
     energy: 0,
     experience: 0,
     rad: 0,
+    citysBlessing: false,
     commanders: [`${player.id}c1`],
     commanderDamage: {},
     customTokens: [],
@@ -291,6 +317,9 @@ export function restartGame(current: Game, now: Date = new Date()): Game {
     startingLifeBySeat: [...current.startingLifeBySeat],
     players,
     teams,
+    monarchUnitId: null,
+    initiativeUnitId: null,
+    dayNight: null,
     log: [],
   };
 
@@ -400,6 +429,9 @@ export function getUnitViews(game: Game): UnitView[] {
             ownerName: member.name,
           }));
         }),
+        isMonarch: game.monarchUnitId === team.id,
+        hasInitiative: game.initiativeUnitId === team.id,
+        hasCitysBlessing: members.some((member) => Boolean(member.citysBlessing)),
         teamName: team.name,
         memberIndexes: team.playerIds
           .map((id) => game.players.findIndex((player) => player.id === id))
@@ -434,6 +466,9 @@ export function getUnitViews(game: Game): UnitView[] {
         playerIndex: index,
         ownerName: player.name,
       })),
+      isMonarch: game.monarchUnitId === player.id,
+      hasInitiative: game.initiativeUnitId === player.id,
+      hasCitysBlessing: Boolean(player.citysBlessing),
       isArchenemy: game.archenemy && index === 0,
       reasons,
       out: reasons.length > 0,
@@ -471,21 +506,25 @@ function unchanged(game: Game): ActionResult {
   return { game, label: '', changed: false };
 }
 
+function pushLogMutating(game: Game, entry: Omit<GameLogEntry, 'id' | 'at'>, stamp: string): void {
+  if (!Array.isArray(game.log)) game.log = [];
+  game.log.unshift({
+    id: makeId(),
+    at: stamp,
+    ...entry,
+  });
+  if (game.log.length > MAX_LOG_ENTRIES) {
+    game.log.length = MAX_LOG_ENTRIES;
+  }
+}
+
 export function appendLogEntry(
   game: Game,
   entry: Omit<GameLogEntry, 'id' | 'at'>,
   now: Date = new Date(),
 ): Game {
   const next = structuredClone(game);
-  if (!Array.isArray(next.log)) next.log = [];
-  next.log.unshift({
-    id: makeId(),
-    at: now.toISOString(),
-    ...entry,
-  });
-  if (next.log.length > MAX_LOG_ENTRIES) {
-    next.log.length = MAX_LOG_ENTRIES;
-  }
+  pushLogMutating(next, entry, now.toISOString());
   return next;
 }
 
@@ -662,6 +701,178 @@ export function applyAction(game: Game, action: GameAction): ActionResult {
       game: next,
       changed: true,
       label: `${player.name} removed ${removed.name}`,
+    };
+  }
+
+  if (action.type === 'setMonarch') {
+    const views = getUnitViews(game);
+    const prevId = game.monarchUnitId ?? null;
+    if (action.unitId === prevId) return unchanged(game);
+
+    const prevUnit = prevId ? views.find((u) => u.id === prevId) ?? null : null;
+    const stamp = new Date().toISOString();
+
+    if (action.unitId === null) {
+      next.monarchUnitId = null;
+      next.updatedAt = stamp;
+      pushLogMutating(
+        next,
+        {
+          kind: 'designation',
+          actor: prevUnit?.displayName ?? 'Table',
+          color: prevUnit?.color ?? 'gold',
+          text: 'No longer the Monarch',
+        },
+        stamp,
+      );
+      return {
+        game: next,
+        changed: true,
+        label: prevUnit ? `${prevUnit.displayName} lost the Monarch` : 'Cleared Monarch',
+      };
+    }
+
+    const targetUnit = views.find((u) => u.id === action.unitId);
+    if (!targetUnit) return unchanged(game);
+
+    next.monarchUnitId = targetUnit.id;
+    next.updatedAt = stamp;
+    const text = prevUnit
+      ? `Took the Monarch from ${prevUnit.displayName}`
+      : 'Became the Monarch';
+    pushLogMutating(
+      next,
+      {
+        kind: 'designation',
+        actor: targetUnit.displayName,
+        color: targetUnit.color,
+        text,
+      },
+      stamp,
+    );
+    return {
+      game: next,
+      changed: true,
+      label: prevUnit
+        ? `${targetUnit.displayName} took the Monarch from ${prevUnit.displayName}`
+        : `${targetUnit.displayName} became the Monarch`,
+    };
+  }
+
+  if (action.type === 'setInitiative') {
+    const views = getUnitViews(game);
+    const prevId = game.initiativeUnitId ?? null;
+    if (action.unitId === prevId) return unchanged(game);
+
+    const prevUnit = prevId ? views.find((u) => u.id === prevId) ?? null : null;
+    const stamp = new Date().toISOString();
+
+    if (action.unitId === null) {
+      next.initiativeUnitId = null;
+      next.updatedAt = stamp;
+      pushLogMutating(
+        next,
+        {
+          kind: 'designation',
+          actor: prevUnit?.displayName ?? 'Table',
+          color: prevUnit?.color ?? 'azure',
+          text: 'No longer has the Initiative',
+        },
+        stamp,
+      );
+      return {
+        game: next,
+        changed: true,
+        label: prevUnit ? `${prevUnit.displayName} lost the Initiative` : 'Cleared Initiative',
+      };
+    }
+
+    const targetUnit = views.find((u) => u.id === action.unitId);
+    if (!targetUnit) return unchanged(game);
+
+    next.initiativeUnitId = targetUnit.id;
+    next.updatedAt = stamp;
+    const text = prevUnit
+      ? `Took the Initiative from ${prevUnit.displayName}`
+      : 'Took the Initiative';
+    pushLogMutating(
+      next,
+      {
+        kind: 'designation',
+        actor: targetUnit.displayName,
+        color: targetUnit.color,
+        text,
+      },
+      stamp,
+    );
+    return {
+      game: next,
+      changed: true,
+      label: prevUnit
+        ? `${targetUnit.displayName} took the Initiative from ${prevUnit.displayName}`
+        : `${targetUnit.displayName} took the Initiative`,
+    };
+  }
+
+  if (action.type === 'setDayNight') {
+    const nextValue = action.value === 'day' || action.value === 'night' ? action.value : null;
+    const prevValue = game.dayNight ?? null;
+    if (nextValue === prevValue) return unchanged(game);
+
+    const stamp = new Date().toISOString();
+    next.dayNight = nextValue;
+    next.updatedAt = stamp;
+
+    const label =
+      nextValue === 'day'
+        ? 'It became Day'
+        : nextValue === 'night'
+          ? 'It became Night'
+          : 'Cleared Day / Night';
+    const color = nextValue === 'day' ? 'gold' : nextValue === 'night' ? 'violet' : 'ivory';
+
+    pushLogMutating(
+      next,
+      {
+        kind: 'designation',
+        actor: 'Table',
+        color,
+        text: label,
+      },
+      stamp,
+    );
+    return {
+      game: next,
+      changed: true,
+      label,
+    };
+  }
+
+  if (action.type === 'citysBlessing') {
+    const player = next.players[action.playerIndex];
+    if (!player) return unchanged(game);
+    const before = Boolean(player.citysBlessing);
+    const after = action.value !== undefined ? Boolean(action.value) : !before;
+    if (after === before) return unchanged(game);
+
+    const stamp = new Date().toISOString();
+    player.citysBlessing = after;
+    next.updatedAt = stamp;
+    const text = after ? "Gained the City's Blessing" : "Lost the City's Blessing";
+    pushLogMutating(
+      next,
+      {
+        kind: 'designation',
+        actor: player.name,
+        color: player.color,
+        text,
+      },
+      stamp,
+    );
+    return {
+      game: next,
+      changed: true,
+      label: `${player.name} ${after ? "gained the City's Blessing" : "lost the City's Blessing"}`,
     };
   }
 

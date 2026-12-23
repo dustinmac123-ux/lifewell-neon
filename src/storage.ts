@@ -17,6 +17,7 @@ import {
   MAX_CUSTOM_TOKENS,
   MAX_LOG_ENTRIES,
   type CustomToken,
+  type DayNightState,
   type Game,
   type GameLogEntry,
   type JewelColor,
@@ -157,6 +158,7 @@ function sanitizePlayer(raw: unknown, index: number): PlayerState | null {
     energy,
     experience,
     rad,
+    citysBlessing: typeof raw.citysBlessing === 'boolean' ? raw.citysBlessing : false,
     commanders: [...(raw.commanders as string[])],
     commanderDamage,
     customTokens,
@@ -199,6 +201,8 @@ const VALID_LOG_KINDS = new Set<LogKind>([
   'token',
   'extra',
   'partner',
+  'designation',
+  'roll',
 ]);
 
 function sanitizeLog(raw: unknown): GameLogEntry[] {
@@ -277,6 +281,20 @@ export function sanitizeGame(raw: unknown): Game | null {
       ? (raw.startingLifeBySeat as number[]).map((n) => clamp(Math.round(n), 1, 999))
       : players.map((p) => (raw.teamMode ? teams[0]?.life ?? 30 : Math.max(1, p.life)));
 
+  const validUnitIds = new Set(
+    raw.teamMode ? teams.map((team) => team.id) : players.map((player) => player.id),
+  );
+  const monarchUnitId =
+    typeof raw.monarchUnitId === 'string' && validUnitIds.has(raw.monarchUnitId)
+      ? raw.monarchUnitId
+      : null;
+  const initiativeUnitId =
+    typeof raw.initiativeUnitId === 'string' && validUnitIds.has(raw.initiativeUnitId)
+      ? raw.initiativeUnitId
+      : null;
+  const dayNight: DayNightState =
+    raw.dayNight === 'day' || raw.dayNight === 'night' ? raw.dayNight : null;
+
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : `restored-${Date.now()}`,
     formatId,
@@ -293,6 +311,9 @@ export function sanitizeGame(raw: unknown): Game | null {
     startingLifeBySeat,
     players,
     teams,
+    monarchUnitId,
+    initiativeUnitId,
+    dayNight,
     log: sanitizeLog(raw.log),
   };
 }

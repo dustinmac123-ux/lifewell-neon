@@ -20,10 +20,21 @@ import {
   LIFE_MAX,
   LIFE_MIN,
   MAX_LOG_ENTRIES,
+  nextDayNight,
   restartGame,
   type Game,
 } from './game';
 import { parseStore, sanitizeGame, UNDO_LIMIT } from './storage';
+import {
+  DIE_SIDES,
+  flipCoins,
+  formatDuration,
+  MAX_ROLL_HISTORY,
+  pushRollHistory,
+  rollDice,
+  runHighRoll,
+  type IntRng,
+} from './tabletop';
 
 function setupFor(formatId: FormatId, players?: number, extra: Partial<Setup> = {}): Setup {
   let setup = switchFormat(makeSetup(formatId), formatId);
@@ -667,5 +678,358 @@ describe('storage & setup sanitization', () => {
     expect(restored.active).not.toBeNull();
     expect(getUnitViews(restored.active!.game)[1].life).toBe(53);
     expect(getAutomaticOutcome(restored.active!.game)).toBeNull();
+  });
+
+  it('loads legacy v1.1.2 saved games without v1.2.0 designation fields cleanly', () => {
+    const legacyGame = structuredClone(gameFor('commander')) as unknown as Record<string, unknown>;
+    delete legacyGame.monarchUnitId;
+    delete legacyGame.initiativeUnitId;
+    delete legacyGame.dayNight;
+    for (const p of legacyGame.players as Record<string, unknown>[]) {
+      delete p.citysBlessing;
+    }
+
+    const parsed = parseStore({
+      version: 1,
+      setup: makeSetup('commander'),
+      active: { game: legacyGame, undo: [] },
+      prefs: { keepAwake: true, haptics: true, tabletopFlip: true, ambientSmoke: true },
+    });
+
+    expect(parsed.active).not.toBeNull();
+    const restored = parsed.active!.game;
+    expect(restored.monarchUnitId).toBeNull();
+    expect(restored.initiativeUnitId).toBeNull();
+    expect(restored.dayNight).toBeNull();
+    expect(restored.players.every((p) => p.citysBlessing === false)).toBe(true);
+    expect(getUnitViews(restored).every((u) => !u.isMonarch && !u.hasInitiative && !u.hasCitysBlessing)).toBe(
+      true,
+    );
+  });
+
+  it('sanitizes bogus designation unit IDs, invalid dayNight, and non-boolean citysBlessing', () => {
+    const rawSolo = structuredClone(gameFor('commander')) as unknown as Record<string, unknown>;
+    rawSolo.monarchUnitId = 'nonexistent-unit';
+    rawSolo.initiativeUnitId = 12345;
+    rawSolo.dayNight = 'eclipse';
+    (rawSolo.players as Record<string, unknown>[])[0].citysBlessing = 'yes';
+    (rawSolo.players as Record<string, unknown>[])[1].citysBlessing = 1;
+    (rawSolo.players as Record<string, unknown>[])[2].citysBlessing = true;
+
+    const cleanSolo = sanitizeGame(rawSolo);
+    expect(cleanSolo).not.toBeNull();
+    expect(cleanSolo!.monarchUnitId).toBeNull();
+    expect(cleanSolo!.initiativeUnitId).toBeNull();
+    expect(cleanSolo!.dayNight).toBeNull();
+    expect(cleanSolo!.players.map((p) => p.citysBlessing)).toEqual([false, false, true, false]);
+
+    // In 2HG team mode, raw player IDs are NOT valid team unit IDs for Monarch/Initiative
+    const rawTeam = structuredClone(gameFor('twohg')) as unknown as Record<string, unknown>;
+    rawTeam.monarchUnitId = 'p1';
+    rawTeam.initiativeUnitId = 'team-b';
+    rawTeam.dayNight = 'night';
+
+    const cleanTeam = sanitizeGame(rawTeam);
+    expect(cleanTeam).not.toBeNull();
+    expect(cleanTeam!.monarchUnitId).toBeNull();
+    expect(cleanTeam!.initiativeUnitId).toBe('team-b');
+    expect(cleanTeam!.dayNight).toBe('night');
+
+    // Valid designations & designation/roll log entries round-trip intact
+    let rich = gameFor('commander');
+    rich = applyAction(rich, { type: 'setMonarch', unitId: 'p2' }).game;
+    rich = applyAction(rich, { type: 'setInitiative', unitId: 'p3' }).game;
+    rich = applyAction(rich, { type: 'setDayNight', value: 'day' }).game;
+    rich = applyAction(rich, { type: 'citysBlessing', playerIndex: 0, value: true }).game;
+    rich = appendLogEntry(rich, {
+      kind: 'roll',
+      actor: 'Table',
+      color: 'azure',
+      text: 'High Roll: Player 1 goes first (rolled 19)',
+    });
+
+    const roundTripped = parseStore(
+      JSON.parse(
+        JSON.stringify({
+          version: 1,
+          setup: makeSetup('commander'),
+          active: { game: rich, undo: [] },
+          prefs: { keepAwake: true, haptics: true, tabletopFlip: true, ambientSmoke: true },
+        }),
+      ),
+    );
+    const g = roundTripped.active!.game;
+    expect(g.monarchUnitId).toBe('p2');
+    expect(g.initiativeUnitId).toBe('p3');
+    expect(g.dayNight).toBe('day');
+    expect(g.players[0].citysBlessing).toBe(true);
+    expect(g.log[0].kind).toBe('roll');
+    expect(g.log[1].kind).toBe('designation');
+  });
+});
+
+describe('tabletop designations', () => {
+  it('enforces Monarch exclusivity, transfer, clear, undo, restart, and log entries', () => {
+    const start = gameFor('commander');
+    expect(start.monarchUnitId).toBeNull();
+
+    // Claim on Player 1
+    const claim1 = applyAction(start, { type: 'setMonarch', unitId: 'p1' });
+    expect(claim1.changed).toBe(true);
+    expect(claim1.game.monarchUnitId).toBe('p1');
+    expect(unit(claim1.game, 'player', 0).isMonarch).toBe(true);
+    expect(unit(claim1.game, 'player', 1).isMonarch).toBe(false);
+    expect(claim1.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 1',
+      text: 'Became the Monarch',
+    });
+
+    // Re-claiming same holder is a no-op
+    expect(applyAction(claim1.game, { type: 'setMonarch', unitId: 'p1' }).changed).toBe(false);
+    // Bogus unit ID is rejected
+    expect(applyAction(claim1.game, { type: 'setMonarch', unitId: 'p99' }).changed).toBe(false);
+
+    // Transfer to Player 2 automatically removes from Player 1
+    const transfer = applyAction(claim1.game, { type: 'setMonarch', unitId: 'p2' });
+    expect(transfer.changed).toBe(true);
+    expect(transfer.game.monarchUnitId).toBe('p2');
+    expect(unit(transfer.game, 'player', 0).isMonarch).toBe(false);
+    expect(unit(transfer.game, 'player', 1).isMonarch).toBe(true);
+    expect(transfer.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 2',
+      text: 'Took the Monarch from Player 1',
+    });
+
+    // Undo restores previous immutable snapshot cleanly (both state and log)
+    expect(claim1.game.monarchUnitId).toBe('p1');
+    expect(claim1.game.log).toHaveLength(1);
+
+    // Clear Monarch
+    const cleared = applyAction(transfer.game, { type: 'setMonarch', unitId: null });
+    expect(cleared.changed).toBe(true);
+    expect(cleared.game.monarchUnitId).toBeNull();
+    expect(cleared.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 2',
+      text: 'No longer the Monarch',
+    });
+    expect(applyAction(cleared.game, { type: 'setMonarch', unitId: null }).changed).toBe(false);
+
+    // Restart clears Monarch
+    const restarted = restartGame(transfer.game);
+    expect(restarted.monarchUnitId).toBeNull();
+    expect(restarted.log).toEqual([]);
+  });
+
+  it('enforces The Initiative exclusivity, transfer, clear, undo, restart, and log entries', () => {
+    const start = gameFor('twohg');
+    // Reject player ID in team mode
+    expect(applyAction(start, { type: 'setInitiative', unitId: 'p1' }).changed).toBe(false);
+
+    const claim = applyAction(start, { type: 'setInitiative', unitId: 'team-a' });
+    expect(claim.changed).toBe(true);
+    expect(claim.game.initiativeUnitId).toBe('team-a');
+    expect(unit(claim.game, 'team', 0).hasInitiative).toBe(true);
+    expect(unit(claim.game, 'team', 1).hasInitiative).toBe(false);
+    expect(claim.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 1 & Player 2',
+      text: 'Took the Initiative',
+    });
+
+    const transfer = applyAction(claim.game, { type: 'setInitiative', unitId: 'team-b' });
+    expect(transfer.changed).toBe(true);
+    expect(transfer.game.initiativeUnitId).toBe('team-b');
+    expect(unit(transfer.game, 'team', 0).hasInitiative).toBe(false);
+    expect(unit(transfer.game, 'team', 1).hasInitiative).toBe(true);
+    expect(transfer.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 3 & Player 4',
+      text: 'Took the Initiative from Player 1 & Player 2',
+    });
+
+    // Snapshot undo preserves previous holder
+    expect(claim.game.initiativeUnitId).toBe('team-a');
+
+    const cleared = applyAction(transfer.game, { type: 'setInitiative', unitId: null });
+    expect(cleared.changed).toBe(true);
+    expect(cleared.game.initiativeUnitId).toBeNull();
+    expect(cleared.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 3 & Player 4',
+      text: 'No longer has the Initiative',
+    });
+
+    const restarted = restartGame(transfer.game);
+    expect(restarted.initiativeUnitId).toBeNull();
+    expect(restarted.log).toEqual([]);
+  });
+
+  it('toggles Day / Night, supports cycle helper, clears on restart, and logs cleanly', () => {
+    expect(nextDayNight(null)).toBe('day');
+    expect(nextDayNight('day')).toBe('night');
+    expect(nextDayNight('night')).toBeNull();
+
+    let game = gameFor('constructed');
+    expect(game.dayNight).toBeNull();
+    expect(applyAction(game, { type: 'setDayNight', value: null }).changed).toBe(false);
+
+    const day = applyAction(game, { type: 'setDayNight', value: 'day' });
+    expect(day.changed).toBe(true);
+    expect(day.game.dayNight).toBe('day');
+    expect(day.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Table',
+      text: 'It became Day',
+    });
+
+    const night = applyAction(day.game, { type: 'setDayNight', value: 'night' });
+    expect(night.changed).toBe(true);
+    expect(night.game.dayNight).toBe('night');
+    expect(night.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Table',
+      text: 'It became Night',
+    });
+
+    const restarted = restartGame(night.game);
+    expect(restarted.dayNight).toBeNull();
+    expect(restarted.log).toEqual([]);
+
+    const off = applyAction(night.game, { type: 'setDayNight', value: null });
+    expect(off.changed).toBe(true);
+    expect(off.game.dayNight).toBeNull();
+    expect(off.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Table',
+      text: 'Cleared Day / Night',
+    });
+  });
+
+  it("tracks City's Blessing per player, surfaces on 2HG team view, resets on restart, and logs cleanly", () => {
+    let solo = gameFor('commander');
+    const ascend = applyAction(solo, { type: 'citysBlessing', playerIndex: 1 });
+    expect(ascend.changed).toBe(true);
+    expect(ascend.game.players[1].citysBlessing).toBe(true);
+    expect(unit(ascend.game, 'player', 1).hasCitysBlessing).toBe(true);
+    expect(unit(ascend.game, 'player', 0).hasCitysBlessing).toBe(false);
+    expect(ascend.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 2',
+      text: "Gained the City's Blessing",
+    });
+
+    // No-op when setting to same explicit value
+    expect(
+      applyAction(ascend.game, { type: 'citysBlessing', playerIndex: 1, value: true }).changed,
+    ).toBe(false);
+
+    const clear = applyAction(ascend.game, { type: 'citysBlessing', playerIndex: 1 });
+    expect(clear.changed).toBe(true);
+    expect(clear.game.players[1].citysBlessing).toBe(false);
+    expect(clear.game.log[0]).toMatchObject({
+      kind: 'designation',
+      actor: 'Player 2',
+      text: "Lost the City's Blessing",
+    });
+
+    // 2HG team view surfaces City's Blessing when either teammate has ascended
+    let teamGame = gameFor('twohg');
+    teamGame = applyAction(teamGame, { type: 'citysBlessing', playerIndex: 1, value: true }).game;
+    expect(teamGame.players[0].citysBlessing).toBe(false);
+    expect(teamGame.players[1].citysBlessing).toBe(true);
+    expect(unit(teamGame, 'team', 0).hasCitysBlessing).toBe(true);
+    expect(unit(teamGame, 'team', 1).hasCitysBlessing).toBe(false);
+
+    const restarted = restartGame(teamGame);
+    expect(restarted.players.every((p) => p.citysBlessing === false)).toBe(true);
+    expect(unit(restarted, 'team', 0).hasCitysBlessing).toBe(false);
+  });
+});
+
+describe('tabletop dice, coin & high-roll tools', () => {
+  function seqRng(values: number[]): IntRng {
+    let idx = 0;
+    return (maxExclusive: number) => {
+      const value = values[idx % values.length] ?? 0;
+      idx += 1;
+      return ((value % maxExclusive) + maxExclusive) % maxExclusive;
+    };
+  }
+
+  it('rolls all supported dice types with deterministic RNG and clamps quantity 1..6', () => {
+    expect(DIE_SIDES).toEqual([4, 6, 8, 10, 12, 20, 100]);
+
+    const d20 = rollDice(20, 3, seqRng([0, 19, 10]));
+    expect(d20.sides).toBe(20);
+    expect(d20.count).toBe(3);
+    expect(d20.rolls).toEqual([1, 20, 11]);
+    expect(d20.total).toBe(32);
+
+    const clampedHigh = rollDice(6, 99, seqRng([5]));
+    expect(clampedHigh.count).toBe(6);
+    expect(clampedHigh.rolls).toEqual([6, 6, 6, 6, 6, 6]);
+    expect(clampedHigh.total).toBe(36);
+
+    const clampedLow = rollDice(100, 0, seqRng([99]));
+    expect(clampedLow.count).toBe(1);
+    expect(clampedLow.rolls).toEqual([100]);
+  });
+
+  it('flips fair coins with deterministic RNG and clamps quantity 1..5', () => {
+    const multi = flipCoins(5, seqRng([0, 1, 0, 0, 1]));
+    expect(multi.count).toBe(5);
+    expect(multi.flips).toEqual(['heads', 'tails', 'heads', 'heads', 'tails']);
+    expect(multi.heads).toBe(3);
+    expect(multi.tails).toBe(2);
+
+    const clamped = flipCoins(20, seqRng([1]));
+    expect(clamped.count).toBe(5);
+    expect(clamped.tails).toBe(5);
+  });
+
+  it('resolves High-Roll with automatic multi-round tie-breakers and clean log text', () => {
+    expect(runHighRoll([])).toBeNull();
+
+    const participants = [
+      { id: 'p1', name: 'Jace', color: 'azure' },
+      { id: 'p2', name: 'Chandra', color: 'ember' },
+      { id: 'p3', name: 'Liliana', color: 'violet' },
+    ];
+
+    // Round 1: Jace=18 (17+1), Chandra=18 (17+1), Liliana=7 (6+1) -> Jace & Chandra tie!
+    // Round 2 (tie-breaker for Jace & Chandra only): Jace=9 (8+1), Chandra=15 (14+1) -> Chandra wins!
+    const result = runHighRoll(participants, seqRng([17, 17, 6, 8, 14]));
+    expect(result).not.toBeNull();
+    expect(result!.rounds).toHaveLength(2);
+    expect(result!.rounds[0].tiedIds).toEqual(['p1', 'p2']);
+    expect(result!.rounds[0].highest).toBe(18);
+    expect(result!.rounds[1].rolls.map((r) => r.participantId)).toEqual(['p1', 'p2']);
+    expect(result!.rounds[1].tiedIds).toEqual([]);
+    expect(result!.winner).toEqual(participants[1]);
+    expect(result!.winningRoll).toBe(15);
+    expect(result!.logText).toBe('High Roll: Chandra goes first (rolled 15)');
+
+    // Degenerate always-tying RNG terminates safely at the cap without looping forever
+    const capped = runHighRoll(participants, () => 19);
+    expect(capped).not.toBeNull();
+    expect(capped!.rounds).toHaveLength(20);
+  });
+
+  it('caps session roll history at MAX_ROLL_HISTORY and formats timer durations cleanly', () => {
+    let history = [] as ReturnType<typeof pushRollHistory>;
+    for (let i = 0; i < MAX_ROLL_HISTORY + 5; i += 1) {
+      history = pushRollHistory(history, rollDice(6, 1, seqRng([i])));
+    }
+    expect(history).toHaveLength(MAX_ROLL_HISTORY);
+
+    expect(formatDuration(-5)).toBe('00:00');
+    expect(formatDuration(0)).toBe('00:00');
+    expect(formatDuration(120)).toBe('02:00');
+    expect(formatDuration(300)).toBe('05:00');
+    expect(formatDuration(3000)).toBe('50:00');
+    expect(formatDuration(3661)).toBe('1:01:01');
   });
 });

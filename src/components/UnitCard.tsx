@@ -3,6 +3,9 @@ import { getColor } from '../formats';
 import { JEWEL_COLOR_MAP, type ExtraField, type Game, type GameAction, type Target, type UnitView } from '../game';
 import {
   BloodSplatter,
+  CitySigil,
+  Compass,
+  Crown,
   JewelGem,
   ManaWatermark,
   Minus,
@@ -253,11 +256,12 @@ export function UnitCard({
     : (game.startingLifeBySeat[unit.index] ?? 20);
   const lowLife = !unit.out && unit.life > 0 && unit.life <= Math.max(4, Math.ceil(startingLife * 0.2));
   const visibleTokens = unit.customTokens.filter((token) => token.count > 0);
+  const hasDesignations = unit.isMonarch || unit.hasInitiative || unit.hasCitysBlessing;
   const reasonText = unit.reasons.join(' · ');
 
   return (
     <section
-      className={`unit-card${isTop ? ' is-top' : ''}${isDuelOpponent ? ' is-duel-opponent' : ''}${flipped ? ' is-flipped' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}${poisonFx ? (poisonFx.kind === 'add' ? ' is-fx-poison' : ' is-fx-poison-clear') : ''}`}
+      className={`unit-card${isTop ? ' is-top' : ''}${isDuelOpponent ? ' is-duel-opponent' : ''}${flipped ? ' is-flipped' : ''}${unit.out ? ' is-out' : ''}${lowLife ? ' is-low' : ''}${unit.isMonarch ? ' is-monarch' : ''}${impact ? ` is-fx-${impact.kind} is-fx-${impact.intensity}` : ''}${poisonFx ? (poisonFx.kind === 'add' ? ' is-fx-poison' : ' is-fx-poison-clear') : ''}`}
       style={style}
       aria-label={`${unit.displayName}: ${unit.life} life${unit.out ? `, would lose (${reasonText})` : ''}`}
     >
@@ -317,6 +321,46 @@ export function UnitCard({
         <h2 className="unit-name" title={tag ? `${tag} · ${unit.displayName}` : unit.displayName}>
           {unit.displayName}
         </h2>
+        {hasDesignations && (
+          <div className="unit-designations" aria-label={`Tabletop designations for ${unit.displayName}`}>
+            {unit.isMonarch && (
+              <button
+                type="button"
+                className="desig-pill desig-pill--monarch"
+                onClick={onOpenCounters}
+                aria-label={`${unit.displayName} is the Monarch. Open counters`}
+                title="The Monarch · tap to manage"
+              >
+                <Crown size={12} />
+                <span className="desig-label">Monarch</span>
+              </button>
+            )}
+            {unit.hasInitiative && (
+              <button
+                type="button"
+                className="desig-pill desig-pill--initiative"
+                onClick={onOpenCounters}
+                aria-label={`${unit.displayName} has the Initiative. Open counters`}
+                title="The Initiative · tap to manage"
+              >
+                <Compass size={12} />
+                <span className="desig-label">Initiative</span>
+              </button>
+            )}
+            {unit.hasCitysBlessing && (
+              <button
+                type="button"
+                className="desig-pill desig-pill--blessing"
+                onClick={onOpenCounters}
+                aria-label={`${unit.displayName} has the City's Blessing. Open counters`}
+                title="City's Blessing · tap to manage"
+              >
+                <CitySigil size={12} />
+                <span className="desig-label">Blessing</span>
+              </button>
+            )}
+          </div>
+        )}
         {unit.activeExtras.length > 0 && (
           <button
             type="button"

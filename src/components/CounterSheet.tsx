@@ -13,7 +13,19 @@ import {
   type Target,
   type UnitView,
 } from '../game';
-import { JewelGem, Minus, Plus, Radiation, Skull, Sparkles, X, Zap } from './icons';
+import {
+  CitySigil,
+  Compass,
+  Crown,
+  JewelGem,
+  Minus,
+  Plus,
+  Radiation,
+  Skull,
+  Sparkles,
+  X,
+  Zap,
+} from './icons';
 import { Sheet } from './Sheet';
 
 type CounterSheetProps = {
@@ -455,6 +467,52 @@ export function CounterSheet({ open, onClose, game, unit, onAction }: CounterShe
 
       {unit.kind === 'player' ? (
         <>
+          <section className="counter-section" aria-label="Tabletop designations">
+            <div className="counter-head">
+              <h3>Designations</h3>
+              <span className="hint">Monarch · Initiative · Ascend</span>
+            </div>
+            <div className="desig-grid">
+              <button
+                type="button"
+                className="desig-toggle desig-toggle--monarch"
+                aria-pressed={unit.isMonarch}
+                onClick={() =>
+                  onAction({
+                    type: 'setMonarch',
+                    unitId: unit.isMonarch ? null : unit.id,
+                  })
+                }
+              >
+                <Crown size={15} />
+                <span>Monarch</span>
+              </button>
+              <button
+                type="button"
+                className="desig-toggle desig-toggle--initiative"
+                aria-pressed={unit.hasInitiative}
+                onClick={() =>
+                  onAction({
+                    type: 'setInitiative',
+                    unitId: unit.hasInitiative ? null : unit.id,
+                  })
+                }
+              >
+                <Compass size={15} />
+                <span>Initiative</span>
+              </button>
+              <button
+                type="button"
+                className="desig-toggle desig-toggle--blessing"
+                aria-pressed={Boolean(game.players[unit.index]?.citysBlessing)}
+                onClick={() => onAction({ type: 'citysBlessing', playerIndex: unit.index })}
+              >
+                <CitySigil size={15} />
+                <span>City&apos;s Blessing</span>
+              </button>
+            </div>
+          </section>
+
           <section className="counter-section" aria-label="Custom tokens">
             <div className="counter-head">
               <h3>Custom tokens</h3>
@@ -482,39 +540,89 @@ export function CounterSheet({ open, onClose, game, unit, onAction }: CounterShe
           </section>
         </>
       ) : (
-        <section className="counter-section" aria-label="Player counters">
-          <div className="counter-head">
-            <h3>Player counters &amp; tokens</h3>
-            <span className="hint">Tracked per teammate</span>
-          </div>
-          {(unit.memberIndexes ?? []).map((playerIndex) => {
-            const player = game.players[playerIndex];
-            if (!player) return null;
-            return (
-              <div className="member-extras" key={player.id}>
-                <div className="member-title">
-                  <span
-                    className="extra-dot"
-                    style={{ background: getColor(player.color).accent }}
+        <>
+          <section className="counter-section" aria-label="Team designations">
+            <div className="counter-head">
+              <h3>Designations</h3>
+              <span className="hint">Exclusive across the table</span>
+            </div>
+            <div className="desig-grid desig-grid--team">
+              <button
+                type="button"
+                className="desig-toggle desig-toggle--monarch"
+                aria-pressed={unit.isMonarch}
+                onClick={() =>
+                  onAction({
+                    type: 'setMonarch',
+                    unitId: unit.isMonarch ? null : unit.id,
+                  })
+                }
+              >
+                <Crown size={15} />
+                <span>Monarch</span>
+              </button>
+              <button
+                type="button"
+                className="desig-toggle desig-toggle--initiative"
+                aria-pressed={unit.hasInitiative}
+                onClick={() =>
+                  onAction({
+                    type: 'setInitiative',
+                    unitId: unit.hasInitiative ? null : unit.id,
+                  })
+                }
+              >
+                <Compass size={15} />
+                <span>Initiative</span>
+              </button>
+            </div>
+          </section>
+
+          <section className="counter-section" aria-label="Player counters">
+            <div className="counter-head">
+              <h3>Player counters &amp; tokens</h3>
+              <span className="hint">Tracked per teammate</span>
+            </div>
+            {(unit.memberIndexes ?? []).map((playerIndex) => {
+              const player = game.players[playerIndex];
+              if (!player) return null;
+              return (
+                <div className="member-extras" key={player.id}>
+                  <div className="member-title-row">
+                    <div className="member-title">
+                      <span
+                        className="extra-dot"
+                        style={{ background: getColor(player.color).accent }}
+                      />
+                      {player.name}
+                    </div>
+                    <button
+                      type="button"
+                      className="desig-toggle desig-toggle--blessing desig-toggle--compact"
+                      aria-pressed={player.citysBlessing}
+                      onClick={() => onAction({ type: 'citysBlessing', playerIndex })}
+                    >
+                      <CitySigil size={13} />
+                      <span>City&apos;s Blessing</span>
+                    </button>
+                  </div>
+                  <CustomTokenRows
+                    game={game}
+                    playerIndex={playerIndex}
+                    playerName={player.name}
+                    onAction={onAction}
                   />
-                  {player.name}
+                  <ExtraRows
+                    game={game}
+                    playerIndex={playerIndex}
+                    playerName={player.name}
+                    onAction={onAction}
+                  />
                 </div>
-                <CustomTokenRows
-                  game={game}
-                  playerIndex={playerIndex}
-                  playerName={player.name}
-                  onAction={onAction}
-                />
-                <ExtraRows
-                  game={game}
-                  playerIndex={playerIndex}
-                  playerName={player.name}
-                  onAction={onAction}
-                />
-              </div>
-            );
-          })}
-        </section>
+              );
+            })}
+          </section>
+        </>
       )}
     </Sheet>
   );

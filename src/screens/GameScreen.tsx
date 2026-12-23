@@ -1,27 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getColor, rulesSubtitle } from '../formats';
 import {
   getAutomaticOutcome,
   getUnitViews,
   type Game,
   type GameAction,
+  type GameLogEntry,
   type LogKind,
   type Target,
 } from '../game';
 import type { Prefs } from '../storage';
+import { formatDuration, type TimerMode } from '../tabletop';
 import { CounterSheet } from '../components/CounterSheet';
 import { EndGameSheet } from '../components/EndGameSheet';
 import { MenuSheet } from '../components/MenuSheet';
 import { Sheet } from '../components/Sheet';
+import {
+  TabletopToolsSheet,
+  type MatchTimerState,
+  type ToolsTab,
+} from '../components/TabletopToolsSheet';
 import { UnitCard } from '../components/UnitCard';
 import {
   ChevronDown,
   ChevronLeft,
+  Clock,
+  Crown,
+  D20,
   Minus,
+  Moon,
   Plus,
   Skull,
   Sliders,
   Sparkles,
+  Sun,
   Swords,
   Trophy,
   Undo,
@@ -36,6 +48,7 @@ type GameScreenProps = {
   prefs: Prefs;
   feedback: string | null;
   onAction: (action: GameAction) => void;
+  onLogEntry: (entry: Omit<GameLogEntry, 'id' | 'at'>) => void;
   onUndo: () => void;
   onHome: () => void;
   onRestart: () => void;
@@ -43,7 +56,7 @@ type GameScreenProps = {
   onPrefsChange: (patch: Partial<Prefs>) => void;
 };
 
-type SheetKind = 'menu' | 'counters' | 'restart' | 'end' | null;
+type SheetKind = 'menu' | 'counters' | 'tools' | 'restart' | 'end' | null;
 
 function formatLogTime(iso: string): string {
   const date = new Date(iso);
@@ -57,6 +70,8 @@ function LogBadgeIcon({ kind }: { kind: LogKind }) {
   if (kind === 'poison') return <Skull size={12} />;
   if (kind === 'commander' || kind === 'partner') return <Swords size={12} />;
   if (kind === 'token') return <Sparkles size={12} />;
+  if (kind === 'designation') return <Crown size={12} />;
+  if (kind === 'roll') return <D20 size={12} />;
   return <Zap size={12} />;
 }
 
@@ -67,6 +82,7 @@ export function GameScreen({
   prefs,
   feedback,
   onAction,
+  onLogEntry,
   onUndo,
   onHome,
   onRestart,
@@ -75,9 +91,18 @@ export function GameScreen({
 }: GameScreenProps) {
   const [step, setStep] = useState<1 | 5>(1);
   const [sheet, setSheet] = useState<SheetKind>(null);
+  const [toolsTab, setToolsTab] = useState<ToolsTab>('roll');
   const [logOpen, setLogOpen] = useState(false);
   const [counterTarget, setCounterTarget] = useState<Target | null>(null);
   const [flipOverrides, setFlipOverrides] = useState<Record<string, boolean>>({});
+  const [timer, setTimer] = useState<MatchTimerState>({
+    visible: false,
+    mode: 'countdown',
+    presetSeconds: 3000,
+    running: false,
+    seconds: 3000,
+  });
+  const timerAnchorRef = useRef<{ startedAtMs: number; baseSeconds: number } | null>(null);
 
   // Reset per-card manual flip overrides whenever the game or tabletop preference changes.
   useEffect(() => {
@@ -94,6 +119,89 @@ export function GameScreen({
         (unit) => unit.kind === counterTarget.kind && unit.index === counterTarget.index,
       ) ?? null
     : null;
+
+  // Zero-idle-drain timer loop: runs setInterval ONLY while actively ticking.
+  useEffect(() => {
+    if (!timer.running) return;
+    const tick = () => {
+      const anchor = timerAnchorRef.current;
+      if (!anchor) return;
+      const elapsed = Math.floor((Date.now() - anchor.startedAtMs) / 1000);
+      if (timer.mode === 'stopwatch') {
+        const nextSeconds = anchor.baseSeconds + elapsed;
+        setTimer((prev) =>
+          prev.running && prev.seconds !== nextSeconds ? { ...prev, seconds: nextSeconds } : prev,
+        );
+      } else {
+        const remaining = Math.max(0, anchor.baseSeconds - elapsed);
+        if (remaining === 0) {
+          timerAnchorRef.current = null;
+          setTimer((prev) => (prev.running ? { ...prev, seconds: 0, running: false } : prev));
+        } else {
+          setTimer((prev) =>
+            prev.running && prev.seconds !== remaining ? { ...prev, seconds: remaining } : prev,
+          );
+        }
+      }
+    };
+    const intervalId = window.setInterval(tick, 250);
+    return () => window.clearInterval(intervalId);
+  }, [timer.running, timer.mode]);
+
+  const handleTimerMode = useCallback((mode: TimerMode) => {
+    timerAnchorRef.current = null;
+    setTimer((prev) => ({
+      ...prev,
+      mode,
+      running: false,
+      seconds: mode === 'stopwatch' ? 0 : prev.presetSeconds,
+    }));
+  }, []);
+
+  const handleTimerPreset = useCallback((presetSeconds: number) => {
+    timerAnchorRef.current = null;
+    setTimer((prev) => ({
+      ...prev,
+      mode: 'countdown',
+      presetSeconds,
+      running: false,
+      seconds: presetSeconds,
+      visible: true,
+    }));
+  }, []);
+
+  const handleTimerToggleRun = useCallback(() => {
+    setTimer((prev) => {
+      if (prev.running) {
+        const anchor = timerAnchorRef.current;
+        timerAnchorRef.current = null;
+        if (!anchor) return { ...prev, running: false };
+        const elapsed = Math.floor((Date.now() - anchor.startedAtMs) / 1000);
+        const settled =
+          prev.mode === 'stopwatch'
+            ? anchor.baseSeconds + elapsed
+            : Math.max(0, anchor.baseSeconds - elapsed);
+        return { ...prev, running: false, seconds: settled };
+      }
+      const base =
+        prev.mode === 'countdown' && prev.seconds <= 0 ? prev.presetSeconds : prev.seconds;
+      timerAnchorRef.current = { startedAtMs: Date.now(), baseSeconds: base };
+      return { ...prev, running: true, visible: true, seconds: base };
+    });
+  }, []);
+
+  const handleTimerReset = useCallback(() => {
+    timerAnchorRef.current = null;
+    setTimer((prev) => ({
+      ...prev,
+      running: false,
+      seconds: prev.mode === 'stopwatch' ? 0 : prev.presetSeconds,
+    }));
+  }, []);
+
+  const handleTimerToggleVisible = useCallback((visible: boolean) => {
+    setTimer((prev) => ({ ...prev, visible }));
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -113,6 +221,12 @@ export function GameScreen({
       } else if (!event.metaKey && !event.ctrlKey && !event.altKey) {
         if (event.key === '1') setStep(1);
         else if (event.key === '5') setStep(5);
+        else if (event.key.toLowerCase() === 't') {
+          event.preventDefault();
+          setLogOpen(false);
+          setToolsTab('roll');
+          setSheet('tools');
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -128,6 +242,14 @@ export function GameScreen({
     setCounterTarget(target);
     setSheet('counters');
   };
+  const openTools = (tab: ToolsTab = 'roll') => {
+    setLogOpen(false);
+    setToolsTab(tab);
+    setSheet('tools');
+  };
+
+  const timerExpired = timer.mode === 'countdown' && timer.seconds === 0 && !timer.running;
+  const hasTopPills = game.dayNight !== null || timer.visible;
 
   const defaultFlipped = (index: number): boolean => {
     if (!prefs.tabletopFlip) return false;
@@ -179,6 +301,45 @@ export function GameScreen({
           </span>
         </button>
 
+        {hasTopPills && (
+          <div className="game-bar-pills">
+            {game.dayNight && (
+              <button
+                type="button"
+                className={`bar-pill bar-pill--${game.dayNight}`}
+                onClick={() =>
+                  onAction({
+                    type: 'setDayNight',
+                    value: game.dayNight === 'day' ? 'night' : 'day',
+                  })
+                }
+                aria-label={`Currently ${game.dayNight}. Switch to ${game.dayNight === 'day' ? 'night' : 'day'}`}
+                title={`Currently ${game.dayNight === 'day' ? 'Day' : 'Night'} · tap to switch`}
+              >
+                {game.dayNight === 'day' ? <Sun size={13} /> : <Moon size={13} />}
+                <span>{game.dayNight === 'day' ? 'Day' : 'Night'}</span>
+              </button>
+            )}
+
+            {timer.visible && (
+              <button
+                type="button"
+                className={`bar-pill bar-pill--timer${timer.running ? ' is-running' : ''}${timerExpired ? ' is-expired' : ''}`}
+                onClick={() => openTools('timer')}
+                aria-label={`Timer ${formatDuration(timer.seconds)}${timerExpired ? ', time is up' : timer.running ? ', running' : ', paused'}. Open timer`}
+                title="Open match timer"
+              >
+                {timerExpired ? (
+                  <span className="timer-expired-dot" aria-hidden="true" />
+                ) : (
+                  <Clock size={13} />
+                )}
+                <span>{formatDuration(timer.seconds)}</span>
+              </button>
+            )}
+          </div>
+        )}
+
         <div
           className="step-toggle"
           role="group"
@@ -202,6 +363,16 @@ export function GameScreen({
             ±5
           </button>
         </div>
+
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => openTools('roll')}
+          aria-label="Tabletop tools"
+          title="Tabletop tools (T)"
+        >
+          <D20 size={19} />
+        </button>
 
         <button
           type="button"
@@ -335,6 +506,22 @@ export function GameScreen({
         game={game}
         unit={counterUnit}
         onAction={onAction}
+      />
+
+      <TabletopToolsSheet
+        open={sheet === 'tools'}
+        initialTab={toolsTab}
+        onClose={closeSheet}
+        game={game}
+        units={units}
+        onAction={onAction}
+        onLogEntry={onLogEntry}
+        timer={timer}
+        onTimerMode={handleTimerMode}
+        onTimerPreset={handleTimerPreset}
+        onTimerToggleRun={handleTimerToggleRun}
+        onTimerReset={handleTimerReset}
+        onTimerToggleVisible={handleTimerToggleVisible}
       />
 
       <MenuSheet

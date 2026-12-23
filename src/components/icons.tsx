@@ -248,6 +248,97 @@ export function RotateFlip({ size = 15, strokeWidth = 2, ...props }: IconProps) 
   );
 }
 
+export function Crown({ size = 15, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18Z" />
+      <path d="M4.5 21h15" />
+    </svg>
+  );
+}
+
+export function Compass({ size = 15, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+    </svg>
+  );
+}
+
+export function CitySigil({ size = 15, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 3 8 10h8l-4-7Z" />
+      <path d="M5 20h14M7 20v-7h10v7M10.5 20v-4h3v4" />
+      <path d="M4 10h2m12 0h2M6.2 5.8l1.4 1.4m8.8-1.4-1.4 1.4" />
+    </svg>
+  );
+}
+
+export function Moon({ size = 16, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" />
+    </svg>
+  );
+}
+
+export function D20({ size = 19, strokeWidth = 1.9, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <polygon points="12 2 21 7.2 21 16.8 12 22 3 16.8 3 7.2 12 2" />
+      <polygon points="12 6.8 17 15.2 7 15.2 12 6.8" />
+      <path d="M12 2v4.8M21 7.2 17 15.2M3 7.2 7 15.2M21 16.8 17 15.2M3 16.8 7 15.2M12 22l-5-6.8M12 22l5-6.8" />
+    </svg>
+  );
+}
+
+export function Coin({ size = 16, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5.5" strokeOpacity="0.55" />
+      <path d="M12 8.8v6.4M9.6 11.2 12 8.8l2.4 2.4" />
+    </svg>
+  );
+}
+
+export function Clock({ size = 16, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.2 2" />
+    </svg>
+  );
+}
+
+export function Play({ size = 16, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <polygon points="6 4 20 12 6 20 6 4" />
+    </svg>
+  );
+}
+
+export function Pause({ size = 16, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none" {...props}>
+      <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
+      <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
+    </svg>
+  );
+}
+
+export function RotateCcw({ size = 16, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
 /** Faceted glowing gemstone icon for custom player tokens */
 export function JewelGem({
   color,
